@@ -22,7 +22,32 @@ import {
   verifyEmailSchema,
 } from '@validators/auth.validators';
 import { ok, created } from '@utils/response';
-import { AuthenticatedRequest } from '@apptypes/index';
+import { AppError, AuthenticatedRequest } from '@apptypes/index';
+import { config } from '@config/index';
+import ms from 'ms';
+
+// ── Cookie helpers ────────────────────────────────────────────────────────────
+function setAuthCookies(res: Response, tokens: { accessToken: string; refreshToken: string; expiresIn: number }): void {
+  const secure = config.isProd;
+  res.cookie('accessToken', tokens.accessToken, {
+    httpOnly: true,
+    secure,
+    sameSite: 'lax',
+    maxAge: tokens.expiresIn * 1000,
+  });
+  res.cookie('refreshToken', tokens.refreshToken, {
+    httpOnly: true,
+    secure,
+    sameSite: 'lax',
+    maxAge: ms(config.jwt.refreshExpiresIn as string),
+    path: '/api/v1/auth/refresh',
+  });
+}
+
+function clearAuthCookies(res: Response): void {
+  res.clearCookie('accessToken');
+  res.clearCookie('refreshToken', { path: '/api/v1/auth/refresh' });
+}
 
 /**
  * @swagger
@@ -101,7 +126,7 @@ export class AuthController {
    *                 type: object
    *     responses:
    *       200:
-   *         description: Login successful, returns token pair
+   *         description: Login successful. Tokens set as httpOnly cookies (accessToken, refreshToken).
    *       401:
    *         description: Invalid credentials
    *       403:
@@ -115,8 +140,9 @@ export class AuthController {
       userAgent: req.headers['user-agent'],
       deviceInfo: req.body.deviceInfo,
     };
-    const result = await authService.login(req.body, meta);
-    ok(res, 'Login successful', result);
+    const { accessToken, refreshToken, expiresIn, user } = await authService.login(req.body, meta);
+    setAuthCookies(res, { accessToken, refreshToken, expiresIn });
+    ok(res, 'Login successful', { expiresIn, user });
   }
 
   /**
@@ -126,16 +152,17 @@ export class AuthController {
    *     summary: Logout current session
    *     tags: [Auth]
    *     security:
-   *       - bearerAuth: []
+   *       - cookieAuth: []
    *     responses:
    *       200:
-   *         description: Logged out successfully
+   *         description: Logged out successfully. Auth cookies cleared.
    */
   @Post('logout')
   @Middleware([requireAuth('buyer')])
   async logout(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     await sessionService.revokeSession(authReq.sessionId, authReq.user.sub);
+    clearAuthCookies(res);
     ok(res, 'Logged out successfully');
   }
 
@@ -143,7 +170,7 @@ export class AuthController {
    * @swagger
    * /auth/refresh:
    *   post:
-   *     summary: Refresh access token using refresh token
+   *     summary: Rotate access + refresh tokens using the refreshToken cookie
    *     tags: [Auth]
    *     requestBody:
    *       required: true
@@ -151,25 +178,26 @@ export class AuthController {
    *         application/json:
    *           schema:
    *             type: object
-   *             required: [refreshToken, platform]
+   *             required: [platform]
    *             properties:
-   *               refreshToken:
-   *                 type: string
    *               platform:
    *                 type: string
    *                 enum: [buyer, seller, admin]
    *     responses:
    *       200:
-   *         description: New token pair issued
+   *         description: New token pair issued as httpOnly cookies
    *       401:
-   *         description: Invalid or expired refresh token
+   *         description: Missing, invalid, or expired refresh token cookie
    */
   @Post('refresh')
   @Middleware([refreshLimiter, validate(refreshSchema)])
   async refresh(req: Request, res: Response): Promise<void> {
-    const { refreshToken, platform } = req.body;
-    const tokens = await sessionService.rotateRefreshToken(refreshToken, platform);
-    ok(res, 'Token refreshed', tokens);
+    const rawRefreshToken = req.cookies?.refreshToken as string | undefined;
+    if (!rawRefreshToken) throw new AppError('No refresh token provided', 401);
+    const { platform } = req.body;
+    const tokens = await sessionService.rotateRefreshToken(rawRefreshToken, platform);
+    setAuthCookies(res, tokens);
+    ok(res, 'Token refreshed', { expiresIn: tokens.expiresIn });
   }
 
   /**

@@ -4,7 +4,7 @@
 
 Single Express/TypeScript microservice that owns all authentication, identity, session management, OTP, invitation, organization, and user operations for the Rafftar platform.
 
-**Stack:** Express · TypeScript · OvernightJS · Drizzle ORM · PostgreSQL · Zod · Winston · Swagger · Azmarq SMS
+**Stack:** Express · TypeScript · OvernightJS · Drizzle ORM · PostgreSQL · Zod · Winston · Swagger · Azmarq SMS · cookie-parser
 
 ---
 
@@ -88,6 +88,25 @@ src/
 
 ---
 
+## Token Transport Strategy
+
+Tokens are delivered via **httpOnly cookies**, not response bodies. This prevents XSS-based token theft — JavaScript cannot read httpOnly cookies.
+
+| Cookie | Attributes | TTL |
+|---|---|---|
+| `accessToken` | `httpOnly; Secure; SameSite=Lax` | 15 min (matches `JWT_ACCESS_EXPIRES_IN`) |
+| `refreshToken` | `httpOnly; Secure; SameSite=Lax; Path=/api/v1/auth/refresh` | 7 d (matches `JWT_REFRESH_EXPIRES_IN`) |
+
+`refreshToken` cookie is scoped to `Path=/api/v1/auth/refresh` — browsers only send it to that one endpoint.
+
+**CSRF:** `SameSite=Lax` covers cross-site form POST attacks for most cases. For stricter needs, add `SameSite=Strict` or a `X-CSRF-Token` header check at the gateway.
+
+**CORS:** All cookie-bearing requests require `credentials: true` on the client (`fetch` / `axios`). The server already has `credentials: true` in its CORS config.
+
+**Server-to-server / SDK:** Auth middleware also accepts `Authorization: Bearer <token>` as fallback, so the `rafftar_auth_sdk` and other microservices continue to work without cookies.
+
+---
+
 ## JWT Audience Strategy
 
 Access tokens carry an `aud` claim scoped to the platform. Other microservices must verify this claim when consuming the token.
@@ -132,9 +151,9 @@ app.use('/api/orders', auth.require({ platform: 'seller' }))
 | Method | Path | Auth | Rate Limit | Description |
 |---|---|---|---|---|
 | POST | `/auth/register` | Public | 5/hr per IP | Register buyer or seller |
-| POST | `/auth/login` | Public | 10/15min per email | Login, returns token pair |
-| POST | `/auth/logout` | Bearer | — | Revoke current session |
-| POST | `/auth/refresh` | Public | 60/15min | Rotate refresh token |
+| POST | `/auth/login` | Public | 10/15min per email | Login — sets `accessToken` + `refreshToken` httpOnly cookies, returns `{ expiresIn, user }` |
+| POST | `/auth/logout` | Cookie | — | Revoke current session, clear cookies |
+| POST | `/auth/refresh` | Cookie (`refreshToken`) | 60/15min | Rotate tokens — reads `refreshToken` cookie, body only needs `{ platform }`, sets new cookies |
 | GET | `/auth/me` | Bearer | — | Get current user |
 | PUT | `/auth/me` | Bearer | — | Update profile |
 | POST | `/auth/email/verify` | Public | — | Verify email with token |
@@ -197,6 +216,8 @@ app.use('/api/orders', auth.require({ platform: 'seller' }))
 
 | Pattern | Implementation |
 |---|---|
+| httpOnly cookies | Access + refresh tokens set as `httpOnly; Secure; SameSite=Lax` — JS cannot read them |
+| Refresh cookie path-scoped | `refreshToken` cookie has `Path=/api/v1/auth/refresh` — never sent to other endpoints |
 | Hashes only | `password_hash`, `refresh_token_hash`, `otp_hash`, `password_reset_token_hash` — never raw |
 | Hard expiries | Every token has `*_expires_at` enforced regardless of revoke flag |
 | Soft delete | `users.deleted_at`, `organizations.deleted_at` — no hard delete (audit/legal) |
@@ -205,6 +226,7 @@ app.use('/api/orders', auth.require({ platform: 'seller' }))
 | Platform admin short-circuit | `is_platform_admin = true` bypasses all platform access checks |
 | Constant-time password check | Compare always runs even for non-existent users (dummy hash) |
 | OTP brute-force | `otp_challenges.attempts >= 10` locks the OTP challenge |
+| SDK fallback | Auth middleware accepts `Authorization: Bearer` header for server-to-server calls |
 
 ---
 

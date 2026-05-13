@@ -34,8 +34,8 @@ export const loginSchema = z.object({
 export type LoginDto = z.infer<typeof loginSchema>;
 
 // ── Refresh token ─────────────────────────────────────────────────────────────
+// refreshToken comes from httpOnly cookie — only platform needed in body
 export const refreshSchema = z.object({
-  refreshToken: z.string().min(1, 'Refresh token is required'),
   platform: z.enum(['buyer', 'seller', 'admin']),
 });
 export type RefreshDto = z.infer<typeof refreshSchema>;

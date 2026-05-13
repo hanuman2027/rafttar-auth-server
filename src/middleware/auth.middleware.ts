@@ -7,8 +7,10 @@ import { users, sessions } from '@db/schema';
 import { eq, and, isNull, gt } from 'drizzle-orm';
 import { logger } from '@utils/logger';
 
-// ── Extract bearer token ────────────────────────────────────────────────────
+// ── Extract access token ────────────────────────────────────────────────────
+// Browser clients: httpOnly cookie. SDK / server-to-server: Authorization header fallback.
 function extractToken(req: Request): string | null {
+  if (req.cookies?.accessToken) return req.cookies.accessToken as string;
   const auth = req.headers.authorization;
   if (auth?.startsWith('Bearer ')) return auth.slice(7);
   return null;

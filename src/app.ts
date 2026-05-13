@@ -4,6 +4,7 @@ import express, { Application, Request, Response } from 'express';
 import { Server } from '@overnightjs/core';
 import helmet from 'helmet';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import compression from 'compression';
 import morgan from 'morgan';
 import swaggerUi from 'swagger-ui-express';
@@ -79,6 +80,9 @@ export class App extends Server {
     // ── Body parsing ──────────────────────────────────────────────────────
     this.app.use(express.json({ limit: '1mb' }));
     this.app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+
+    // ── Cookie parsing ────────────────────────────────────────────────────
+    this.app.use(cookieParser());
 
     // ── Compression ───────────────────────────────────────────────────────
     this.app.use(compression());
