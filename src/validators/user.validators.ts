@@ -1,0 +1,43 @@
+import { z } from 'zod';
+
+export const listUsersSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: z.enum(['active', 'invited', 'suspended']).optional(),
+  orgId: z.string().uuid().optional(),
+  search: z.string().max(255).optional(),
+  hasBuyerAccess: z.coerce.boolean().optional(),
+  hasSellerAccess: z.coerce.boolean().optional(),
+});
+export type ListUsersDto = z.infer<typeof listUsersSchema>;
+
+export const adminUpdateUserSchema = z.object({
+  fullName: z.string().min(2).max(255).trim().optional(),
+  isActive: z.boolean().optional(),
+  hasBuyerAccess: z.boolean().optional(),
+  hasSellerAccess: z.boolean().optional(),
+  status: z.enum(['active', 'invited', 'suspended']).optional(),
+});
+export type AdminUpdateUserDto = z.infer<typeof adminUpdateUserSchema>;
+
+export const updateUserStatusSchema = z.object({
+  isActive: z.boolean(),
+  reason: z.string().max(500).optional(),
+});
+export type UpdateUserStatusDto = z.infer<typeof updateUserStatusSchema>;
+
+export const userIdParamSchema = z.object({
+  id: z.string().uuid('Invalid user ID'),
+});
+
+export const orgIdParamSchema = z.object({
+  id: z.string().uuid('Invalid organization ID'),
+});
+
+export const tokenParamSchema = z.object({
+  token: z.string().min(1, 'Token is required'),
+});
+
+export const sessionIdParamSchema = z.object({
+  id: z.string().uuid('Invalid session ID'),
+});
