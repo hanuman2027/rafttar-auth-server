@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import 'express-async-errors';
+import crypto from 'crypto';
 import express, { Application, Request, Response } from 'express';
 import { Server } from '@overnightjs/core';
 import helmet from 'helmet';

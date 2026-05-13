@@ -4,6 +4,8 @@ import { AppError } from '@apptypes/index';
 import { logger } from '@utils/logger';
 import { config } from '@config/index';
 
+const PG_UNIQUE_VIOLATION = '23505';
+
 // ── Central error handler (must have 4 params for Express to recognize it) ──
 export function errorHandler(
   err: Error,
@@ -42,13 +44,19 @@ export function errorHandler(
   }
 
   // Postgres unique violation
-  if ((err as NodeJS.ErrnoException).code === '23505') {
+  if ((err as NodeJS.ErrnoException).code === PG_UNIQUE_VIOLATION) {
     res.status(409).json({ success: false, message: 'Resource already exists' });
     return;
   }
 
-  // Default 500
-  const message = config.isDev ? err.message : 'Internal server error';
+  // Default 500 — in dev, surface Drizzle's wrapped cause so the real DB error is visible
+  let message: string;
+  if (config.isDev) {
+    const cause = (err as NodeJS.ErrnoException & { cause?: Error }).cause;
+    message = cause ? `${cause.message} — [query] ${err.message}` : err.message;
+  } else {
+    message = 'Internal server error';
+  }
   res.status(500).json({ success: false, message });
 }
 

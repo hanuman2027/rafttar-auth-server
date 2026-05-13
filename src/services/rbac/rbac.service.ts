@@ -177,44 +177,40 @@ export class RbacService {
     deptScopedRoles: Array<{ departmentId: string | null }>,
     resourceDeptPath: string,
   ): Promise<boolean> {
-    for (const role of deptScopedRoles) {
-      if (!role.departmentId) continue;
+    const deptIds = deptScopedRoles
+      .map((r) => r.departmentId)
+      .filter((id): id is string => id !== null);
 
-      const [roleDept] = await db
-        .select({ path: departments.path })
-        .from(departments)
-        .where(eq(departments.id, role.departmentId))
-        .limit(1);
+    if (deptIds.length === 0) return false;
 
-      if (!roleDept) continue;
+    const roleDepts = await db
+      .select({ path: departments.path })
+      .from(departments)
+      .where(inArray(departments.id, deptIds));
 
-      // Same dept (exact match) OR resource is a descendant of role's dept
-      if (
-        resourceDeptPath === roleDept.path ||
-        resourceDeptPath.startsWith(roleDept.path + '/')
-      ) {
-        return true;
-      }
-    }
-    return false;
+    return roleDepts.some(
+      (d) => resourceDeptPath === d.path || resourceDeptPath.startsWith(d.path + '/'),
+    );
   }
 
   // ── Resolve full role chain including inherited parents ────────────────────
+  // Batches each BFS layer into a single inArray query instead of one query per role.
   private async resolveRoleChain(roleIds: string[]): Promise<string[]> {
     const resolved = new Set<string>(roleIds);
-    const toProcess = [...roleIds];
+    let toProcess = [...roleIds];
 
     while (toProcess.length > 0) {
-      const currentId = toProcess.pop()!;
-      const [role] = await db
-        .select({ parentRoleId: roles.parentRoleId })
+      const roleRows = await db
+        .select({ id: roles.id, parentRoleId: roles.parentRoleId })
         .from(roles)
-        .where(eq(roles.id, currentId))
-        .limit(1);
+        .where(inArray(roles.id, toProcess));
 
-      if (role?.parentRoleId && !resolved.has(role.parentRoleId)) {
-        resolved.add(role.parentRoleId);
-        toProcess.push(role.parentRoleId);
+      toProcess = [];
+      for (const role of roleRows) {
+        if (role.parentRoleId && !resolved.has(role.parentRoleId)) {
+          resolved.add(role.parentRoleId);
+          toProcess.push(role.parentRoleId);
+        }
       }
     }
 

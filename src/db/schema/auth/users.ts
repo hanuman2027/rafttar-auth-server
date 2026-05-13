@@ -64,6 +64,8 @@ export const users = pgTable(
     deletedAtIdx: index('users_deleted_at_idx').on(t.deletedAt),
     inviteTokenIdx: uniqueIndex('users_invite_token_idx').on(t.inviteToken),
     inviteExpIdx: index('users_invite_exp_idx').on(t.inviteTokenExpiresAt),
+    emailVerificationTokenIdx: uniqueIndex('users_email_verification_token_idx').on(t.emailVerificationToken),
+    passwordResetTokenHashIdx: uniqueIndex('users_password_reset_token_hash_idx').on(t.passwordResetTokenHash),
   }),
 );
 

@@ -4,7 +4,7 @@ import { Controller, Post, Get, Put, Middleware } from '@overnightjs/core';
 import { authService } from '@services/auth.service';
 import { sessionService } from '@services/session.service';
 import { validate } from '@middleware/validate.middleware';
-import { requireAuth } from '@middleware/auth.middleware';
+import { requireAnyAuth } from '@middleware/auth.middleware';
 import {
   loginLimiter,
   registerLimiter,
@@ -22,32 +22,9 @@ import {
   verifyEmailSchema,
 } from '@validators/auth.validators';
 import { ok, created } from '@utils/response';
+import { CookieHelper } from '@utils/cookie-helper';
 import { AppError, AuthenticatedRequest } from '@apptypes/index';
-import { config } from '@config/index';
-import ms from 'ms';
 
-// ── Cookie helpers ────────────────────────────────────────────────────────────
-function setAuthCookies(res: Response, tokens: { accessToken: string; refreshToken: string; expiresIn: number }): void {
-  const secure = config.isProd;
-  res.cookie('accessToken', tokens.accessToken, {
-    httpOnly: true,
-    secure,
-    sameSite: 'lax',
-    maxAge: tokens.expiresIn * 1000,
-  });
-  res.cookie('refreshToken', tokens.refreshToken, {
-    httpOnly: true,
-    secure,
-    sameSite: 'lax',
-    maxAge: ms(config.jwt.refreshExpiresIn as string),
-    path: '/api/v1/auth/refresh',
-  });
-}
-
-function clearAuthCookies(res: Response): void {
-  res.clearCookie('accessToken');
-  res.clearCookie('refreshToken', { path: '/api/v1/auth/refresh' });
-}
 
 /**
  * @swagger
@@ -141,7 +118,7 @@ export class AuthController {
       deviceInfo: req.body.deviceInfo,
     };
     const { accessToken, refreshToken, expiresIn, user } = await authService.login(req.body, meta);
-    setAuthCookies(res, { accessToken, refreshToken, expiresIn });
+    CookieHelper.setAuthCookies(res, { accessToken, refreshToken, expiresIn });
     ok(res, 'Login successful', { expiresIn, user });
   }
 
@@ -158,11 +135,11 @@ export class AuthController {
    *         description: Logged out successfully. Auth cookies cleared.
    */
   @Post('logout')
-  @Middleware([requireAuth('buyer')])
+  @Middleware([requireAnyAuth()])
   async logout(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     await sessionService.revokeSession(authReq.sessionId, authReq.user.sub);
-    clearAuthCookies(res);
+    CookieHelper.clearAuthCookies(res);
     ok(res, 'Logged out successfully');
   }
 
@@ -196,7 +173,7 @@ export class AuthController {
     if (!rawRefreshToken) throw new AppError('No refresh token provided', 401);
     const { platform } = req.body;
     const tokens = await sessionService.rotateRefreshToken(rawRefreshToken, platform);
-    setAuthCookies(res, tokens);
+    CookieHelper.setAuthCookies(res, tokens);
     ok(res, 'Token refreshed', { expiresIn: tokens.expiresIn });
   }
 
@@ -213,7 +190,7 @@ export class AuthController {
    *         description: Current user data
    */
   @Get('me')
-  @Middleware([requireAuth('seller')])
+  @Middleware([requireAnyAuth()])
   async getMe(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const user = await authService.getMe(authReq.user.sub);
@@ -243,7 +220,7 @@ export class AuthController {
    *         description: Profile updated
    */
   @Put('me')
-  @Middleware([requireAuth('buyer'), validate(updateProfileSchema)])
+  @Middleware([requireAnyAuth(), validate(updateProfileSchema)])
   async updateMe(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const user = await authService.updateProfile(authReq.user.sub, req.body);
@@ -292,7 +269,7 @@ export class AuthController {
    *         description: Verification email sent
    */
   @Post('email/resend')
-  @Middleware([requireAuth('buyer')])
+  @Middleware([requireAnyAuth()])
   async resendVerification(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const platform = authReq.user.platform === 'admin' ? 'seller' : authReq.user.platform;
@@ -388,7 +365,7 @@ export class AuthController {
    *         description: Password changed. All other sessions revoked.
    */
   @Post('password/change')
-  @Middleware([requireAuth('buyer'), validate(changePasswordSchema)])
+  @Middleware([requireAnyAuth(), validate(changePasswordSchema)])
   async changePassword(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     await authService.changePassword(authReq.user.sub, authReq.sessionId, req.body);

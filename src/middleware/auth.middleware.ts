@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken } from '@utils/jwt';
+import { verifyAccessToken, decodeToken, AccessTokenPayload } from '@utils/jwt';
 import { unauthorized, forbidden } from '@utils/response';
 import { AuthenticatedRequest, Platform, AppError } from '@apptypes/index';
 import { db } from '@db/index';
@@ -16,6 +16,55 @@ function extractToken(req: Request): string | null {
   return null;
 }
 
+// ── Shared user + session validation ───────────────────────────────────────
+// Runs user and session queries in parallel, validates status, returns both.
+// Returns null and writes the error response itself when validation fails.
+async function validateUserAndSession(
+  payload: AccessTokenPayload,
+  res: Response,
+): Promise<{
+  user: Pick<typeof users.$inferSelect, 'isActive' | 'status' | 'hasBuyerAccess' | 'hasSellerAccess' | 'isPlatformAdmin'>;
+  sessionId: string;
+} | null> {
+  const now = new Date();
+
+  const [userResult, sessionResult] = await Promise.all([
+    db
+      .select({
+        isActive: users.isActive,
+        status: users.status,
+        hasBuyerAccess: users.hasBuyerAccess,
+        hasSellerAccess: users.hasSellerAccess,
+        isPlatformAdmin: users.isPlatformAdmin,
+      })
+      .from(users)
+      .where(and(eq(users.id, payload.sub), isNull(users.deletedAt)))
+      .limit(1),
+    db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(
+        and(
+          eq(sessions.id, payload.sessionId),
+          eq(sessions.userId, payload.sub),
+          eq(sessions.revoked, false),
+          gt(sessions.expiresAt, now),
+        ),
+      )
+      .limit(1),
+  ]);
+
+  const user = userResult[0];
+  const session = sessionResult[0];
+
+  if (!user) { unauthorized(res, 'User not found'); return null; }
+  if (!user.isActive) { forbidden(res, 'Account is deactivated'); return null; }
+  if (user.status === 'suspended') { forbidden(res, 'Account is suspended'); return null; }
+  if (!session) { unauthorized(res, 'Session expired or revoked'); return null; }
+
+  return { user, sessionId: session.id };
+}
+
 // ── Core auth middleware factory ────────────────────────────────────────────
 export function requireAuth(platform: Platform) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -26,8 +75,7 @@ export function requireAuth(platform: Platform) {
         return;
       }
 
-      // Verify JWT signature + audience + expiry
-      let payload;
+      let payload: AccessTokenPayload;
       try {
         payload = verifyAccessToken(token, platform);
       } catch {
@@ -35,67 +83,27 @@ export function requireAuth(platform: Platform) {
         return;
       }
 
-      // Load user from DB — ensure they still exist and are active
-      const [user] = await db
-        .select()
-        .from(users)
-        .where(and(eq(users.id, payload.sub), isNull(users.deletedAt)))
-        .limit(1);
+      const result = await validateUserAndSession(payload, res);
+      if (!result) return;
 
-      if (!user) {
-        unauthorized(res, 'User not found');
-        return;
-      }
-
-      if (!user.isActive) {
-        forbidden(res, 'Account is deactivated');
-        return;
-      }
-
-      if (user.status === 'suspended') {
-        forbidden(res, 'Account is suspended');
-        return;
-      }
-
-      // Validate session still exists and is not revoked
-      const [session] = await db
-        .select()
-        .from(sessions)
-        .where(
-          and(
-            eq(sessions.id, payload.sessionId),
-            eq(sessions.userId, payload.sub),
-            eq(sessions.revoked, false),
-            gt(sessions.expiresAt, new Date()),
-          ),
-        )
-        .limit(1);
-
-      if (!session) {
-        unauthorized(res, 'Session expired or revoked');
-        return;
-      }
+      const { user, sessionId } = result;
 
       // Platform-specific access checks
       if (platform === 'buyer' && !user.hasBuyerAccess && !user.isPlatformAdmin) {
         forbidden(res, 'No buyer platform access');
         return;
       }
-
       if (platform === 'seller' && !user.hasSellerAccess && !user.isPlatformAdmin) {
         forbidden(res, 'No seller platform access');
         return;
       }
-
       if (platform === 'admin' && !user.isPlatformAdmin) {
         forbidden(res, 'Admin access required');
         return;
       }
 
-      // Attach to request
       (req as AuthenticatedRequest).user = payload;
-      (req as AuthenticatedRequest).sessionId = session.id;
-
+      (req as AuthenticatedRequest).sessionId = sessionId;
       next();
     } catch (err) {
       logger.error('Auth middleware error', { error: (err as Error).message });
@@ -112,6 +120,45 @@ export function requirePlatformAdmin(req: Request, res: Response, next: NextFunc
     return;
   }
   next();
+}
+
+// ── Any-platform auth (personal-account ops: logout, /me, password change) ──
+// Decodes platform from token, then does full verification with that platform's
+// audience. Skips platform-access checks — any authenticated user can call.
+export function requireAnyAuth() {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const token = extractToken(req);
+      if (!token) {
+        unauthorized(res, 'No access token provided');
+        return;
+      }
+
+      const decoded = decodeToken(token) as AccessTokenPayload | null;
+      if (!decoded?.platform) {
+        unauthorized(res, 'Invalid access token');
+        return;
+      }
+
+      let payload: AccessTokenPayload;
+      try {
+        payload = verifyAccessToken(token, decoded.platform);
+      } catch {
+        unauthorized(res, 'Invalid or expired access token');
+        return;
+      }
+
+      const result = await validateUserAndSession(payload, res);
+      if (!result) return;
+
+      (req as AuthenticatedRequest).user = payload;
+      (req as AuthenticatedRequest).sessionId = result.sessionId;
+      next();
+    } catch (err) {
+      logger.error('Auth middleware error', { error: (err as Error).message });
+      next(err);
+    }
+  };
 }
 
 // ── Optional auth (attaches user if token present, doesn't fail if not) ────

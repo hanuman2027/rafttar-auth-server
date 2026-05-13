@@ -3,7 +3,7 @@ import { sessions } from '@db/schema';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '@utils/jwt';
 import { sha256 } from '@utils/hash';
 import { AppError, Platform, TokenPair } from '@apptypes/index';
-import { eq, and, isNull, gt, desc } from 'drizzle-orm';
+import { eq, and, isNull, gt, desc, ne } from 'drizzle-orm';
 import { config } from '@config/index';
 import { logger } from '@utils/logger';
 import ms from 'ms';
@@ -205,13 +205,7 @@ export class SessionService {
     await db
       .update(sessions)
       .set({ revoked: true, updatedAt: new Date() })
-      .where(and(eq(sessions.userId, userId), eq(sessions.revoked, false)));
-
-    // Re-activate the current session
-    await db
-      .update(sessions)
-      .set({ revoked: false, updatedAt: new Date() })
-      .where(eq(sessions.id, exceptSessionId));
+      .where(and(eq(sessions.userId, userId), ne(sessions.id, exceptSessionId)));
   }
 }
 

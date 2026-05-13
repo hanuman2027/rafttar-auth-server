@@ -1,0 +1,978 @@
+{
+  "info": {
+    "_postman_id": "rafftar-auth-server-v1",
+    "name": "Rafftar Auth Server",
+    "description": "Complete Rafftar Auth Server API collection.\n\n**Token Transport:** Server uses httpOnly cookies. Postman's cookie jar captures `accessToken` and `refreshToken` cookies automatically after login — no manual wiring needed. Enable 'Automatically follow redirects' and 'Send cookies' in Postman settings.\n\n**Auto-capture:** Test scripts on Login, Register, and Create requests auto-save IDs into environment variables.\n\n**Platforms:** buyer · seller · admin (use matching login request before hitting platform-scoped routes)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register (Buyer)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  const d = pm.response.json().data;",
+            "  if (d && d.userId) pm.environment.set('userId', d.userId);",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/register", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","register"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{buyerPassword}}\",\n  \"fullName\": \"Test Buyer\",\n  \"phone\": \"+919876543210\",\n  \"platform\": \"buyer\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Register (Seller)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  const d = pm.response.json().data;",
+            "  if (d && d.userId) pm.environment.set('userId', d.userId);",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/register", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","register"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{sellerPassword}}\",\n  \"fullName\": \"Test Seller\",\n  \"platform\": \"seller\",\n  \"orgName\": \"Test Org\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Login (Buyer)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 200) {",
+            "  const d = pm.response.json().data;",
+            "  if (d && d.user) {",
+            "    pm.environment.set('userId', d.user.id);",
+            "    if (d.user.organizationId) pm.environment.set('orgId', d.user.organizationId);",
+            "  }",
+            "  // Cookies (accessToken, refreshToken) captured automatically by Postman cookie jar",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/login", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{buyerPassword}}\",\n  \"platform\": \"buyer\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Login (Seller)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 200) {",
+            "  const d = pm.response.json().data;",
+            "  if (d && d.user) {",
+            "    pm.environment.set('userId', d.user.id);",
+            "    if (d.user.organizationId) pm.environment.set('orgId', d.user.organizationId);",
+            "  }",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/login", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{sellerPassword}}\",\n  \"platform\": \"seller\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Login (Admin)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 200) {",
+            "  const d = pm.response.json().data;",
+            "  if (d && d.user) pm.environment.set('userId', d.user.id);",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/login", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\",\n  \"platform\": \"admin\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/logout", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","logout"] }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "// New accessToken + refreshToken cookies set automatically by Postman cookie jar"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/refresh", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","refresh"] },
+            "body": { "mode": "raw", "raw": "{\n  \"platform\": \"buyer\"\n}", "options": { "raw": { "language": "json" } } },
+            "description": "refreshToken cookie is sent automatically by the browser/Postman cookie jar (path-scoped to /api/v1/auth/refresh). Body only needs `platform`."
+          }
+        },
+        {
+          "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/me", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","me"] }
+          }
+        },
+        {
+          "name": "Update Me",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/me", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","me"] },
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Updated Name\",\n  \"phone\": \"+919876543210\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Verify Email",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/email/verify", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","email","verify"] },
+            "body": { "mode": "raw", "raw": "{\n  \"token\": \"{{emailVerifyToken}}\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Resend Verification Email",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/email/resend", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","email","resend"] }
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/password/forgot", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","password","forgot"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{buyerEmail}}\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/password/reset", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","password","reset"] },
+            "body": { "mode": "raw", "raw": "{\n  \"token\": \"{{passwordResetToken}}\",\n  \"password\": \"NewPass@1234!\",\n  \"confirmPassword\": \"NewPass@1234!\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/auth/password/change", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","auth","password","change"] },
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"{{buyerPassword}}\",\n  \"newPassword\": \"NewPass@1234!\",\n  \"confirmPassword\": \"NewPass@1234!\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "OTP",
+      "item": [
+        {
+          "name": "Send OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/otp/send", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","otp","send"] },
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"+919876543210\",\n  \"purpose\": \"registration\"\n}", "options": { "raw": { "language": "json" } },
+            "description": "purpose: registration | login | phone_verify | password_reset" }
+          }
+        },
+        {
+          "name": "Verify OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/otp/verify", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","otp","verify"] },
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"+919876543210\",\n  \"otp\": \"123456\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Sessions",
+      "item": [
+        {
+          "name": "List Sessions",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 200) {",
+            "  const sessions = pm.response.json().data;",
+            "  if (sessions && sessions.length > 0) pm.environment.set('sessionId', sessions[0].id);",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/sessions", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","sessions"] }
+          }
+        },
+        {
+          "name": "Revoke Session by ID",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/sessions/{{sessionId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","sessions","{{sessionId}}"] }
+          }
+        },
+        {
+          "name": "Revoke All Sessions",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/sessions", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","sessions"] }
+          }
+        },
+        {
+          "name": "Revoke All Sessions (platform-scoped)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/sessions?platform=buyer",
+              "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","sessions"],
+              "query": [{ "key": "platform", "value": "buyer" }]
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Invitations",
+      "item": [
+        {
+          "name": "Create Invitation",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  const d = pm.response.json().data;",
+            "  if (d && d.id) pm.environment.set('inviteId', d.id);",
+            "  if (d && d.token) pm.environment.set('inviteToken', d.token);",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/invitations", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","invitations"] },
+            "body": { "mode": "raw", "raw": "{\n  \"invitedEmail\": \"newmember@test.com\",\n  \"inviteType\": \"team_invite\",\n  \"organizationId\": \"{{orgId}}\",\n  \"platformAccess\": \"seller\"\n}", "options": { "raw": { "language": "json" } },
+            "description": "inviteType: admin_invite | team_invite\nplatformAccess: seller | buyer | both" }
+          }
+        },
+        {
+          "name": "List Invitations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/invitations?page=1&limit=20&status=pending",
+              "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","invitations"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "status", "value": "pending" },
+                { "key": "inviteType", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Invitation by Token (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/invitations/{{inviteToken}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","invitations","{{inviteToken}}"] }
+          }
+        },
+        {
+          "name": "Accept Invitation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/invitations/{{inviteToken}}/accept", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","invitations","{{inviteToken}}","accept"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"newmember@test.com\",\n  \"password\": \"Member@1234!\",\n  \"fullName\": \"New Member\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Revoke Invitation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/invitations/{{inviteId}}/revoke", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","invitations","{{inviteId}}","revoke"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Organizations",
+      "item": [
+        {
+          "name": "Create Organization",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  const d = pm.response.json().data;",
+            "  if (d && d.id) pm.environment.set('orgId', d.id);",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test Organization\",\n  \"orgType\": \"seller\",\n  \"notes\": \"Created via Postman\"\n}", "options": { "raw": { "language": "json" } },
+            "description": "orgType: seller | buyer | internal\nRequires admin + platform admin." }
+          }
+        },
+        {
+          "name": "List Organizations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations?page=1&orgType=seller&status=active",
+              "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "orgType", "value": "seller", "disabled": true },
+                { "key": "status", "value": "active", "disabled": true },
+                { "key": "search", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Organization by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}"] }
+          }
+        },
+        {
+          "name": "Update Organization",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Updated Org Name\",\n  \"notes\": \"Updated notes\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Update Organization Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/status", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","status"] },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"suspended\",\n  \"reason\": \"Policy violation\"\n}", "options": { "raw": { "language": "json" } },
+            "description": "status: active | suspended | closed\nWARNING: suspended revokes all member sessions." }
+          }
+        },
+        {
+          "name": "List Organization Members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/members", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","members"] }
+          }
+        },
+        {
+          "name": "Delete Organization (Soft)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Users (Admin)",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/users?page=1&limit=20",
+              "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","users"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "status", "value": "active", "disabled": true },
+                { "key": "orgId", "value": "", "disabled": true },
+                { "key": "search", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/users/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","users","{{targetUserId}}"] }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/users/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","users","{{targetUserId}}"] },
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Updated Full Name\",\n  \"hasSellerAccess\": true,\n  \"hasBuyerAccess\": true\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Deactivate User",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/users/{{targetUserId}}/deactivate", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","users","{{targetUserId}}","deactivate"] }
+          }
+        },
+        {
+          "name": "Activate User",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/users/{{targetUserId}}/activate", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","users","{{targetUserId}}","activate"] }
+          }
+        },
+        {
+          "name": "Delete User (Soft)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/users/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","users","{{targetUserId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Roles",
+      "item": [
+        {
+          "name": "Create Role",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  const d = pm.response.json().data;",
+            "  if (d && d.id) pm.environment.set('roleId', d.id);",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/roles", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","roles"] },
+            "body": { "mode": "raw", "raw": "{\n  \"key\": \"warehouse_manager\",\n  \"name\": \"Warehouse Manager\",\n  \"description\": \"Manages warehouse operations\",\n  \"organizationId\": \"{{orgId}}\",\n  \"level\": 2\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "List Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/roles?organizationId={{orgId}}&page=1",
+              "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","roles"],
+              "query": [
+                { "key": "organizationId", "value": "{{orgId}}" },
+                { "key": "type", "value": "custom", "disabled": true },
+                { "key": "status", "value": "active", "disabled": true },
+                { "key": "page", "value": "1" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Role by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/roles/{{roleId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","roles","{{roleId}}"] }
+          }
+        },
+        {
+          "name": "Update Role",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/roles/{{roleId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","roles","{{roleId}}"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Senior Warehouse Manager\",\n  \"level\": 3\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Delete Role",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/roles/{{roleId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","roles","{{roleId}}"] }
+          }
+        },
+        {
+          "name": "Get Role Permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/roles/{{roleId}}/permissions", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","roles","{{roleId}}","permissions"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Actions",
+      "item": [
+        {
+          "name": "Create Action",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  const d = pm.response.json().data;",
+            "  if (d && d.id) pm.environment.set('actionId', d.id);",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/actions", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","actions"] },
+            "body": { "mode": "raw", "raw": "{\n  \"key\": \"write\",\n  \"name\": \"Write\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "List Actions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/actions", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","actions"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Modules",
+      "item": [
+        {
+          "name": "Create Module",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  const d = pm.response.json().data;",
+            "  if (d && d.id) pm.environment.set('moduleId', d.id);",
+            "  if (d && d.key) pm.environment.set('moduleKey', d.key);",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/modules", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","modules"] },
+            "body": { "mode": "raw", "raw": "{\n  \"key\": \"inventory\",\n  \"name\": \"Inventory\",\n  \"group\": \"operations\",\n  \"description\": \"Inventory management module\",\n  \"sortOrder\": 1\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "List Modules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/modules",
+              "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","modules"],
+              "query": [{ "key": "includeInactive", "value": "false", "disabled": true }]
+            }
+          }
+        },
+        {
+          "name": "Get Module by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/modules/{{moduleId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","modules","{{moduleId}}"] }
+          }
+        },
+        {
+          "name": "Update Module",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/modules/{{moduleId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","modules","{{moduleId}}"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Inventory Management\",\n  \"sortOrder\": 2\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Toggle Module Active",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/modules/{{moduleId}}/toggle", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","modules","{{moduleId}}","toggle"] },
+            "body": { "mode": "raw", "raw": "{\n  \"isActive\": true\n}", "options": { "raw": { "language": "json" } } }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Permissions",
+      "item": [
+        {
+          "name": "Upsert Permission for Role",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/permissions/roles/{{roleId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","permissions","roles","{{roleId}}"] },
+            "body": { "mode": "raw", "raw": "{\n  \"moduleId\": \"{{moduleId}}\",\n  \"actionId\": \"{{actionId}}\",\n  \"granted\": true,\n  \"accessLevel\": \"org\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Bulk Upsert Permissions",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/permissions/roles/{{roleId}}/bulk", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","permissions","roles","{{roleId}}","bulk"] },
+            "body": { "mode": "raw", "raw": "{\n  \"permissions\": [\n    { \"moduleId\": \"{{moduleId}}\", \"actionId\": \"{{actionId}}\", \"granted\": true, \"accessLevel\": \"org\" }\n  ]\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Get Permissions for Role",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/permissions/roles/{{roleId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","permissions","roles","{{roleId}}"] }
+          }
+        },
+        {
+          "name": "Get Permission Matrix for Role",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/permissions/roles/{{roleId}}/matrix", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","permissions","roles","{{roleId}}","matrix"] }
+          }
+        },
+        {
+          "name": "Remove Permission from Role",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/permissions/roles/{{roleId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","permissions","roles","{{roleId}}"] },
+            "body": { "mode": "raw", "raw": "{\n  \"moduleId\": \"{{moduleId}}\",\n  \"actionId\": \"{{actionId}}\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Check Permission",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/permissions/check", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","permissions","check"] },
+            "body": { "mode": "raw", "raw": "{\n  \"moduleKey\": \"{{moduleKey}}\",\n  \"actionKey\": \"write\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Get My Permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/permissions/me", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","permissions","me"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "User Roles",
+      "item": [
+        {
+          "name": "Assign Role to User",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  const d = pm.response.json().data;",
+            "  if (d && d.id) pm.environment.set('userRoleId', d.id);",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/users/{{targetUserId}}/roles", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","users","{{targetUserId}}","roles"] },
+            "body": { "mode": "raw", "raw": "{\n  \"roleId\": \"{{roleId}}\",\n  \"departmentId\": null,\n  \"expiresAt\": null\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "List User Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/users/{{targetUserId}}/roles",
+              "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","users","{{targetUserId}}","roles"],
+              "query": [
+                { "key": "includeExpired", "value": "false", "disabled": true },
+                { "key": "includeRevoked", "value": "false", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Revoke User Role",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/users/{{targetUserId}}/roles/{{userRoleId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","users","{{targetUserId}}","roles","{{userRoleId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Org Modules",
+      "item": [
+        {
+          "name": "Enable Module for Org",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/modules", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","modules"] },
+            "body": { "mode": "raw", "raw": "{\n  \"moduleId\": \"{{moduleId}}\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "List Org Modules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/modules",
+              "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","modules"],
+              "query": [{ "key": "includeDisabled", "value": "false", "disabled": true }]
+            }
+          }
+        },
+        {
+          "name": "Check Module Access for Org",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/modules/{{moduleKey}}/check", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","modules","{{moduleKey}}","check"] }
+          }
+        },
+        {
+          "name": "Disable Module for Org",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/modules/{{moduleId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","modules","{{moduleId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Departments",
+      "item": [
+        {
+          "name": "Create Department",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  const d = pm.response.json().data;",
+            "  if (d && d.id) pm.environment.set('departmentId', d.id);",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/departments", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","departments"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Engineering\",\n  \"parentDepartmentId\": null,\n  \"headUserId\": null\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "List Departments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/departments",
+              "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","departments"],
+              "query": [{ "key": "includeArchived", "value": "false", "disabled": true }]
+            }
+          }
+        },
+        {
+          "name": "Get Department Tree",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/departments/tree", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","departments","tree"] }
+          }
+        },
+        {
+          "name": "Get Department by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/departments/{{departmentId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","departments","{{departmentId}}"] }
+          }
+        },
+        {
+          "name": "Get Department Subtree",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/departments/{{departmentId}}/subtree", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","departments","{{departmentId}}","subtree"] }
+          }
+        },
+        {
+          "name": "Update Department",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/departments/{{departmentId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","departments","{{departmentId}}"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Engineering & Platform\",\n  \"headUserId\": null\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Reparent Department",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/departments/{{departmentId}}/parent", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","departments","{{departmentId}}","parent"] },
+            "body": { "mode": "raw", "raw": "{\n  \"newParentId\": null\n}", "options": { "raw": { "language": "json" } },
+            "description": "Set newParentId to null to make it a root department." }
+          }
+        },
+        {
+          "name": "Delete Department",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/departments/{{departmentId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","departments","{{departmentId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Teams",
+      "item": [
+        {
+          "name": "Create Team",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  const d = pm.response.json().data;",
+            "  if (d && d.id) pm.environment.set('teamId', d.id);",
+            "}"
+          ], "type": "text/javascript" }}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/teams", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","teams"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Backend Team\",\n  \"teamType\": \"functional\",\n  \"description\": \"Core backend engineering\",\n  \"departmentId\": \"{{departmentId}}\",\n  \"leadUserId\": null\n}", "options": { "raw": { "language": "json" } },
+            "description": "teamType: functional | project | cross_dept" }
+          }
+        },
+        {
+          "name": "List Teams",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/teams",
+              "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","teams"],
+              "query": [
+                { "key": "teamType", "value": "", "disabled": true },
+                { "key": "departmentId", "value": "", "disabled": true },
+                { "key": "isActive", "value": "true", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Team by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/teams/{{teamId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","teams","{{teamId}}"] }
+          }
+        },
+        {
+          "name": "Update Team",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/teams/{{teamId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","teams","{{teamId}}"] },
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Core Backend Team\",\n  \"isActive\": true\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Delete Team",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/teams/{{teamId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","teams","{{teamId}}"] }
+          }
+        },
+        {
+          "name": "List Team Members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/teams/{{teamId}}/members",
+              "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","teams","{{teamId}}","members"],
+              "query": [{ "key": "includeRemoved", "value": "false", "disabled": true }]
+            }
+          }
+        },
+        {
+          "name": "Add Team Member",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/teams/{{teamId}}/members", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","teams","{{teamId}}","members"] },
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": \"{{targetUserId}}\",\n  \"roleInTeam\": \"member\"\n}", "options": { "raw": { "language": "json" } },
+            "description": "roleInTeam: lead | member | observer" }
+          }
+        },
+        {
+          "name": "Remove Team Member",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/organizations/{{orgId}}/teams/{{teamId}}/members/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","organizations","{{orgId}}","teams","{{teamId}}","members","{{targetUserId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "_Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] }
+          }
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/{{apiVersion}}/docs", "host": ["{{baseUrl}}"], "path": ["api","{{apiVersion}}","docs"] }
+          }
+        }
+      ]
+    }
+
+  ]
+}

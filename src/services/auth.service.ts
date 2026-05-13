@@ -32,64 +32,68 @@ export class AuthService {
     const emailVerificationToken = generateSecureToken(32);
     const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h
 
-    // Create org if needed
-    let orgId: string | null = null;
-    if (dto.platform === 'seller' && dto.orgName) {
-      const [org] = await db
-        .insert(organizations)
+    const { userId, userEmail, userFullName } = await db.transaction(async (tx) => {
+      // Create org if needed
+      let orgId: string | null = null;
+      if (dto.platform === 'seller' && dto.orgName) {
+        const [org] = await tx
+          .insert(organizations)
+          .values({
+            name: dto.orgName,
+            orgType: 'seller',
+            source: 'self_registered',
+          })
+          .returning();
+        orgId = org.id;
+      } else if (dto.platform === 'buyer') {
+        const [org] = await tx
+          .insert(organizations)
+          .values({
+            name: dto.fullName + "'s Account",
+            orgType: 'buyer',
+            source: 'self_registered',
+          })
+          .returning();
+        orgId = org.id;
+      }
+
+      const [user] = await tx
+        .insert(users)
         .values({
-          name: dto.orgName,
-          orgType: 'seller',
-          source: 'self_registered',
+          email: dto.email,
+          passwordHash,
+          fullName: dto.fullName,
+          phone: dto.phone,
+          organizationId: orgId,
+          hasBuyerAccess: dto.platform === 'buyer',
+          hasSellerAccess: dto.platform === 'seller',
+          status: 'invited', // moves to active on email verify
+          accountCreationMethod: 'self_registered',
+          emailVerificationToken,
+          emailVerificationExpires,
         })
         .returning();
-      orgId = org.id;
-    } else if (dto.platform === 'buyer') {
-      const [org] = await db
-        .insert(organizations)
-        .values({
-          name: dto.fullName + "'s Account",
-          orgType: 'buyer',
-          source: 'self_registered',
-        })
-        .returning();
-      orgId = org.id;
-    }
 
-    const [user] = await db
-      .insert(users)
-      .values({
-        email: dto.email,
-        passwordHash,
-        fullName: dto.fullName,
-        phone: dto.phone,
-        organizationId: orgId,
-        hasBuyerAccess: dto.platform === 'buyer',
-        hasSellerAccess: dto.platform === 'seller',
-        status: 'invited', // moves to active on email verify
-        accountCreationMethod: 'self_registered',
-        emailVerificationToken,
-        emailVerificationExpires,
-      })
-      .returning();
+      // Set owner on org
+      if (orgId) {
+        await tx
+          .update(organizations)
+          .set({ ownerUserId: user.id })
+          .where(eq(organizations.id, orgId));
+      }
 
-    // Set owner on org
-    if (orgId) {
-      await db
-        .update(organizations)
-        .set({ ownerUserId: user.id })
-        .where(eq(organizations.id, orgId));
-    }
+      return { userId: user.id, userEmail: user.email, userFullName: user.fullName };
+    });
 
-    // Send verification email (non-blocking)
+    // Send verification email outside transaction — failure must not roll back registration
     emailService
-      .sendEmailVerification(user.email, user.fullName ?? 'User', emailVerificationToken, dto.platform)
+      .sendEmailVerification(userEmail, userFullName ?? 'User', emailVerificationToken, dto.platform)
       .catch((err) => logger.error('Failed to send verification email', { error: err.message }));
 
-    logger.info('User registered', { userId: user.id, platform: dto.platform });
+    logger.info('User registered', { userId, platform: dto.platform });
 
     return {
-      userId: user.id,
+      userId,
       message: 'Registration successful. Please check your email to verify your account.',
     };
   }
