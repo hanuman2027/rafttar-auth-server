@@ -9,7 +9,7 @@ const pool = new Pool({
   connectionString: config.db.url,
   max: 20,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000,
+  connectionTimeoutMillis: 10000,
 });
 
 pool.on('error', (err) => {

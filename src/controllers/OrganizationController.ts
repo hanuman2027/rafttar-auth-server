@@ -50,13 +50,13 @@ export class OrganizationController {
    *       201:
    *         description: Organization created
    */
-  @Post('')
-  @Middleware([requireAuth('admin'), requirePlatformAdmin, validate(createOrganizationSchema)])
-  async create(req: Request, res: Response): Promise<void> {
-    const authReq = req as AuthenticatedRequest;
-    const org = await organizationService.create(req.body, authReq.user.sub);
-    created(res, 'Organization created', org);
-  }
+  // @Post('')
+  // @Middleware([requireAuth('admin'), requirePlatformAdmin, validate(createOrganizationSchema)])
+  // async create(req: Request, res: Response): Promise<void> {
+  //   const authReq = req as AuthenticatedRequest;
+  //   const org = await organizationService.create(req.body, authReq.user.sub);
+  //   created(res, 'Organization created', org);
+  // }
 
   /**
    * @swagger
