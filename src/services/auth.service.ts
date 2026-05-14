@@ -135,16 +135,17 @@ export class AuthService {
       }
     }
 
-    // Check org status if user has an org
-    if (user.organizationId) {
+    // Check org status if user has an org (platform admins bypass)
+    if (user.organizationId && !user.isPlatformAdmin) {
       const [org] = await db
-        .select({ status: organizations.status })
+        .select({ status: organizations.status, deletedAt: organizations.deletedAt })
         .from(organizations)
         .where(eq(organizations.id, user.organizationId))
         .limit(1);
 
-      if (org?.status === 'suspended') throw new AppError('Your organization is suspended', 403);
-      if (org?.status === 'closed') throw new AppError('Your organization is closed', 403);
+      if (!org || org.deletedAt) throw new AppError('Your organization no longer exists', 403);
+      if (org.status === 'suspended') throw new AppError('Your organization is suspended', 403);
+      if (org.status === 'closed') throw new AppError('Your organization is closed', 403);
     }
 
     const tokens = await sessionService.createSession(user, dto.platform as Platform, meta);

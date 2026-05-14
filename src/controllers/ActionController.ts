@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { Request, Response } from 'express';
 import { Controller, Get, Post, Middleware } from '@overnightjs/core';
 import { actionService } from '@services/rbac/action.service';
-import { requireAuth, requirePlatformAdmin } from '@middleware/auth.middleware';
+import { requireAuth, requireAnyAuth, requirePlatformAdmin } from '@middleware/auth.middleware';
 import { validate } from '@middleware/validate.middleware';
 import { createActionSchema } from '@validators/rbac.validators';
 import { ok, created } from '@utils/response';
@@ -68,7 +68,7 @@ export class ActionController {
    *         description: Action list
    */
   @Get('')
-  @Middleware([requireAuth('buyer')])
+  @Middleware([requireAnyAuth()])
   async list(_req: Request, res: Response): Promise<void> {
     const data = await actionService.list();
     ok(res, 'Actions retrieved', data);

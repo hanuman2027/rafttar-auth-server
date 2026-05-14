@@ -32,7 +32,17 @@ export class CookieHelper {
    * Clears authentication cookies
    */
   static clearAuthCookies(res: Response): void {
-    res.clearCookie('accessToken');
-    res.clearCookie('refreshToken', { path: '/api/v1/auth/refresh' });
+    res.clearCookie('accessToken', {
+      httpOnly: true,
+      secure: config.isProd,
+      sameSite: 'lax',
+      path: '/',
+    });
+    res.clearCookie('refreshToken', {
+      httpOnly: true,
+      secure: config.isProd,
+      sameSite: 'lax',
+      path: '/api/v1/auth/refresh',
+    });
   }
 }

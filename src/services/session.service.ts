@@ -1,9 +1,10 @@
+import { randomUUID } from 'crypto';
 import { db } from '@db/index';
-import { sessions } from '@db/schema';
+import { sessions, users } from '@db/schema';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '@utils/jwt';
 import { sha256 } from '@utils/hash';
 import { AppError, Platform, TokenPair } from '@apptypes/index';
-import { eq, and, isNull, gt, desc, ne } from 'drizzle-orm';
+import { eq, and, gt, desc, ne } from 'drizzle-orm';
 import { config } from '@config/index';
 import { logger } from '@utils/logger';
 import ms from 'ms';
@@ -16,24 +17,12 @@ export class SessionService {
     platform: Platform,
     meta: { ip?: string; userAgent?: string; deviceInfo?: Record<string, unknown> },
   ): Promise<TokenPair> {
+    const sessionId = randomUUID();
     const refreshExpiresMs = ms(config.jwt.refreshExpiresIn as string);
+    const accessExpiresMs = ms(config.jwt.accessExpiresIn as string);
     const expiresAt = new Date(Date.now() + refreshExpiresMs);
 
-    // Create session row (refreshTokenHash filled after we sign the JWT with the session id)
-    const [session] = await db
-      .insert(sessions)
-      .values({
-        userId: user.id,
-        platform,
-        refreshTokenHash: '',
-        deviceInfo: meta.deviceInfo ?? {},
-        ipAddress: meta.ip,
-        userAgent: meta.userAgent,
-        expiresAt,
-      })
-      .returning();
-
-    // Sign access token
+    // Sign both tokens upfront using the pre-generated sessionId
     const accessToken = signAccessToken({
       sub: user.id,
       email: user.email,
@@ -42,25 +31,25 @@ export class SessionService {
       isPlatformAdmin: user.isPlatformAdmin,
       hasSellerAccess: user.hasSellerAccess,
       hasBuyerAccess: user.hasBuyerAccess,
-      sessionId: session.id,
+      sessionId,
     });
 
-    // Sign refresh JWT (binds to sessionId) and store its hash
-    const refreshToken = signRefreshToken({
-      sub: user.id,
-      sessionId: session.id,
-      platform,
-    });
+    const refreshToken = signRefreshToken({ sub: user.id, sessionId, platform });
     const refreshTokenHash = sha256(refreshToken);
 
-    await db
-      .update(sessions)
-      .set({ refreshTokenHash, updatedAt: new Date() })
-      .where(eq(sessions.id, session.id));
+    // Single insert — hash known before DB round-trip
+    await db.insert(sessions).values({
+      id: sessionId,
+      userId: user.id,
+      platform,
+      refreshTokenHash,
+      deviceInfo: meta.deviceInfo ?? {},
+      ipAddress: meta.ip,
+      userAgent: meta.userAgent,
+      expiresAt,
+    });
 
-    const accessExpiresMs = ms(config.jwt.accessExpiresIn as string);
-
-    logger.info('Session created', { userId: user.id, platform, sessionId: session.id });
+    logger.info('Session created', { userId: user.id, platform, sessionId });
 
     return {
       accessToken,
@@ -71,7 +60,8 @@ export class SessionService {
   }
 
   // ── Rotate refresh token ─────────────────────────────────────────────────
-  async rotateRefreshToken(rawRefreshToken: string, platform: Platform): Promise<TokenPair> {
+  // Platform is derived from the verified JWT payload — not trusted from client body.
+  async rotateRefreshToken(rawRefreshToken: string): Promise<TokenPair> {
     let payload;
     try {
       payload = verifyRefreshToken(rawRefreshToken);
@@ -79,6 +69,7 @@ export class SessionService {
       throw new AppError('Invalid refresh token', 401);
     }
 
+    const platform = payload.platform as Platform;
     const incomingHash = sha256(rawRefreshToken);
 
     const [session] = await db
@@ -98,8 +89,11 @@ export class SessionService {
       throw new AppError('Session not found or expired. Please log in again.', 401);
     }
 
-    // Get user for claims
-    const { users } = await import('@db/schema');
+    // Guard against tampered platform claim (JWT platform vs DB-stored platform)
+    if (session.platform !== platform) {
+      throw new AppError('Platform mismatch', 401);
+    }
+
     const [user] = await db
       .select()
       .from(users)
@@ -121,18 +115,13 @@ export class SessionService {
       sessionId: session.id,
     });
 
-    const newRefreshToken = signRefreshToken({
-      sub: user.id,
-      sessionId: session.id,
-      platform,
-    });
+    const newRefreshToken = signRefreshToken({ sub: user.id, sessionId: session.id, platform });
     const newRefreshHash = sha256(newRefreshToken);
     const refreshExpiresMs = ms(config.jwt.refreshExpiresIn as string);
-    const newExpiresAt = new Date(Date.now() + refreshExpiresMs);
 
     await db
       .update(sessions)
-      .set({ refreshTokenHash: newRefreshHash, expiresAt: newExpiresAt, updatedAt: new Date() })
+      .set({ refreshTokenHash: newRefreshHash, expiresAt: new Date(Date.now() + refreshExpiresMs), updatedAt: new Date() })
       .where(eq(sessions.id, session.id));
 
     const accessExpiresMs = ms(config.jwt.accessExpiresIn as string);

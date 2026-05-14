@@ -2,17 +2,32 @@ import 'reflect-metadata';
 import { Request, Response } from 'express';
 import { Controller, Get, Post, Put, Patch, Delete, Middleware } from '@overnightjs/core';
 import { organizationService } from '@services/organization.service';
-import { requireAuth, requirePlatformAdmin } from '@middleware/auth.middleware';
+import { requireAuth, requireAnyAuth, requirePlatformAdmin } from '@middleware/auth.middleware';
 import { validate } from '@middleware/validate.middleware';
 import {
-  createOrganizationSchema,
+  // createOrganizationSchema,
   updateOrganizationSchema,
   updateOrgStatusSchema,
   listOrganizationsSchema,
 } from '@validators/organization.validators';
 import { orgIdParamSchema } from '@validators/user.validators';
-import { ok, created, noContent } from '@utils/response';
+import {
+  ok,
+  // created, 
+  noContent
+} from '@utils/response';
 import { AuthenticatedRequest } from '@apptypes/index';
+
+/**
+ * Organization Status & Access Rules:
+ *
+ * | Org State      | Session Action   | Behavior / Message                                      |
+ * | :------------- | :--------------- | :------------------------------------------------------ |
+ * | Suspended      | Revoked          | Blocked: 'Your organization is suspended'               |
+ * | Closed         | Revoked          | Blocked: 'Your organization is closed'                  |
+ * | Deleted        | Revoked (new)    | Blocked: 'Your organization no longer exists' (new)      |
+ * | Platform Admin | Sessions Revoked | Bypasses check; can still log in (new)                  |
+ */
 
 /**
  * @swagger
@@ -48,7 +63,7 @@ export class OrganizationController {
    *                 type: string
    *     responses:
    *       201:
-   *         description: Organization created
+   *         description: Org can only created by seller|buyer when register-and-onboard and for internal created by super admin 
    */
   // @Post('')
   // @Middleware([requireAuth('admin'), requirePlatformAdmin, validate(createOrganizationSchema)])
@@ -122,9 +137,10 @@ export class OrganizationController {
    *         description: Not found
    */
   @Get(':id')
-  @Middleware([requireAuth('buyer'), validate(orgIdParamSchema, 'params')])
+  @Middleware([requireAnyAuth(), validate(orgIdParamSchema, 'params')])
   async getById(req: Request, res: Response): Promise<void> {
-    const org = await organizationService.getById(req.params.id);
+    const authReq = req as AuthenticatedRequest;
+    const org = await organizationService.getById(req.params.id, authReq.user.orgId, authReq.user.isPlatformAdmin);
     ok(res, 'Organization retrieved', org);
   }
 
@@ -158,9 +174,10 @@ export class OrganizationController {
    *         description: Organization updated
    */
   @Put(':id')
-  @Middleware([requireAuth('admin'), requirePlatformAdmin, validate(updateOrganizationSchema)])
+  @Middleware([requireAnyAuth(), validate(updateOrganizationSchema)])
   async update(req: Request, res: Response): Promise<void> {
-    const org = await organizationService.update(req.params.id, req.body);
+    const authReq = req as AuthenticatedRequest;
+    const org = await organizationService.update(req.params.id, req.body, authReq.user.sub);
     ok(res, 'Organization updated', org);
   }
 
@@ -224,9 +241,10 @@ export class OrganizationController {
    *         description: List of org members
    */
   @Get(':id/members')
-  @Middleware([requireAuth('buyer'), validate(orgIdParamSchema, 'params')])
+  @Middleware([requireAnyAuth(), validate(orgIdParamSchema, 'params')])
   async getMembers(req: Request, res: Response): Promise<void> {
-    const members = await organizationService.getMembers(req.params.id);
+    const authReq = req as AuthenticatedRequest;
+    const members = await organizationService.getMembers(req.params.id, authReq.user.orgId, authReq.user.isPlatformAdmin);
     ok(res, 'Members retrieved', members);
   }
 
@@ -250,9 +268,17 @@ export class OrganizationController {
    *         description: Organization soft-deleted
    */
   @Delete(':id')
-  @Middleware([requireAuth('admin'), requirePlatformAdmin])
+  @Middleware([
+    requireAnyAuth(),
+    validate(orgIdParamSchema, 'params')
+  ])
   async softDelete(req: Request, res: Response): Promise<void> {
-    await organizationService.softDelete(req.params.id);
+
+    const authReq = req as AuthenticatedRequest;
+
+    await organizationService
+      .softDelete(req.params.id, authReq.user.sub);
+
     noContent(res);
   }
 }

@@ -1,5 +1,5 @@
 import { db } from '@db/index';
-import { organizations, users } from '@db/schema';
+import { organizations, users, sessions } from '@db/schema';
 import { AppError } from '@apptypes/index';
 import { eq, and, isNull, ilike, count, desc } from 'drizzle-orm';
 import { logger } from '@utils/logger';
@@ -22,7 +22,7 @@ export class OrganizationService {
     return org;
   }
 
-  async getById(orgId: string): Promise<object> {
+  async getById(orgId: string, callerOrgId: string | null, isPlatformAdmin: boolean): Promise<object> {
     const [org] = await db
       .select()
       .from(organizations)
@@ -30,17 +30,19 @@ export class OrganizationService {
       .limit(1);
 
     if (!org) throw new AppError('Organization not found', 404);
+    if (!isPlatformAdmin && callerOrgId !== orgId) throw new AppError('Access denied', 403);
     return org;
   }
 
-  async update(orgId: string, dto: UpdateOrganizationDto): Promise<object> {
+  async update(orgId: string, dto: UpdateOrganizationDto, callerId: string): Promise<object> {
     const [existing] = await db
-      .select({ id: organizations.id })
+      .select({ id: organizations.id, ownerUserId: organizations.ownerUserId })
       .from(organizations)
       .where(and(eq(organizations.id, orgId), isNull(organizations.deletedAt)))
       .limit(1);
 
     if (!existing) throw new AppError('Organization not found', 404);
+    if (existing.ownerUserId !== callerId) throw new AppError('Only the organization owner can update it', 403);
 
     const updates: Record<string, unknown> = { updatedAt: new Date() };
     if (dto.name !== undefined) updates.name = dto.name;
@@ -91,7 +93,9 @@ export class OrganizationService {
     return updated;
   }
 
-  async getMembers(orgId: string) {
+  async getMembers(orgId: string, callerOrgId: string | null, isPlatformAdmin: boolean) {
+    if (!isPlatformAdmin && callerOrgId !== orgId) throw new AppError('Access denied', 403);
+
     return db
       .select({
         id: users.id,
@@ -130,11 +134,26 @@ export class OrganizationService {
     return { data: rows, total: Number(total), page: dto.page, limit: dto.limit };
   }
 
-  async softDelete(orgId: string): Promise<void> {
+  async softDelete(orgId: string, callerId: string): Promise<void> {
+    const [existing] = await db
+      .select({ ownerUserId: organizations.ownerUserId })
+      .from(organizations)
+      .where(and(eq(organizations.id, orgId), isNull(organizations.deletedAt)))
+      .limit(1);
+
+    if (!existing) throw new AppError('Organization not found', 404);
+    if (existing.ownerUserId !== callerId) throw new AppError('Only the organization owner can delete it', 403);
+
     await db
       .update(organizations)
       .set({ deletedAt: new Date(), updatedAt: new Date() })
       .where(eq(organizations.id, orgId));
+
+    const members = await db.select({ id: users.id }).from(users).where(eq(users.organizationId, orgId));
+    for (const member of members) {
+      await db.update(sessions).set({ revoked: true, updatedAt: new Date() }).where(eq(sessions.userId, member.id));
+    }
+
     logger.info('Organization soft-deleted', { orgId });
   }
 }

@@ -14,7 +14,6 @@ import {
 import {
   registerSchema,
   loginSchema,
-  refreshSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
   changePasswordSchema,
@@ -167,12 +166,11 @@ export class AuthController {
    *         description: Missing, invalid, or expired refresh token cookie
    */
   @Post('refresh')
-  @Middleware([refreshLimiter, validate(refreshSchema)])
+  @Middleware([refreshLimiter])
   async refresh(req: Request, res: Response): Promise<void> {
     const rawRefreshToken = req.cookies?.refreshToken as string | undefined;
     if (!rawRefreshToken) throw new AppError('No refresh token provided', 401);
-    const { platform } = req.body;
-    const tokens = await sessionService.rotateRefreshToken(rawRefreshToken, platform);
+    const tokens = await sessionService.rotateRefreshToken(rawRefreshToken);
     CookieHelper.setAuthCookies(res, tokens);
     ok(res, 'Token refreshed', { expiresIn: tokens.expiresIn });
   }
