@@ -28,7 +28,7 @@ export type RegisterDto = z.infer<typeof registerSchema>;
 export const loginSchema = z.object({
   email: z.string().email().toLowerCase().trim(),
   password: z.string().min(1, 'Password is required'),
-  platform: z.enum(['buyer', 'seller', 'admin']),
+  platform: z.enum(['buyer', 'seller', 'admin', 'warehouse']),
   deviceInfo: z.record(z.unknown()).optional(),
 });
 export type LoginDto = z.infer<typeof loginSchema>;
@@ -36,7 +36,7 @@ export type LoginDto = z.infer<typeof loginSchema>;
 // ── Refresh token ─────────────────────────────────────────────────────────────
 // refreshToken comes from httpOnly cookie — only platform needed in body
 export const refreshSchema = z.object({
-  platform: z.enum(['buyer', 'seller', 'admin']),
+  platform: z.enum(['buyer', 'seller', 'admin', 'warehouse']),
 });
 export type RefreshDto = z.infer<typeof refreshSchema>;
 

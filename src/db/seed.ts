@@ -98,6 +98,27 @@ async function seed(): Promise<void> {
       type: 'system' as const,
       level: ROLE_LEVELS.READ_ONLY,
     },
+    {
+      key: SYSTEM_ROLE_KEYS.WAREHOUSE_MANAGER,
+      name: 'Warehouse Manager',
+      description: 'Manages warehouse operations, staff, and inventory.',
+      type: 'system' as const,
+      level: ROLE_LEVELS.WAREHOUSE_MANAGER,
+    },
+    {
+      key: SYSTEM_ROLE_KEYS.WAREHOUSE_OPERATOR,
+      name: 'Warehouse Operator',
+      description: 'Executes warehouse tasks: GRNs, putaway, picking, issues.',
+      type: 'system' as const,
+      level: ROLE_LEVELS.WAREHOUSE_OPERATOR,
+    },
+    {
+      key: SYSTEM_ROLE_KEYS.WAREHOUSE_VIEWER,
+      name: 'Warehouse Viewer',
+      description: 'Read-only access to warehouse data and reports.',
+      type: 'system' as const,
+      level: ROLE_LEVELS.WAREHOUSE_VIEWER,
+    },
   ];
 
   // Use upsert on (organizationId, key) composite — organizationId is null for system roles

@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { Request, Response } from 'express';
 import { Controller, Get, Post, Put, Delete, Middleware } from '@overnightjs/core';
 import { teamService } from '@services/team.service';
-import { requireAuth } from '@middleware/auth.middleware';
+import { requireAnyAuth } from '@middleware/auth.middleware';
 import { requirePermission } from '@middleware/rbac.middleware';
 import { validate } from '@middleware/validate.middleware';
 import {
@@ -65,7 +65,7 @@ export class TeamController {
    *         description: cross_dept team cannot have departmentId
    */
   @Post('')
-  @Middleware([requireAuth('seller'), requirePermission('rbac', 'write'), validate(createTeamSchema)])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write'), validate(createTeamSchema)])
   async create(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const team = await teamService.create(req.params.orgId, req.body, authReq.user.sub);
@@ -100,7 +100,7 @@ export class TeamController {
    *         description: List of teams
    */
   @Get('')
-  @Middleware([requireAuth('buyer'), validate(listTeamsSchema, 'query')])
+  @Middleware([requireAnyAuth(), validate(listTeamsSchema, 'query')])
   async list(req: Request, res: Response): Promise<void> {
     const teams = await teamService.list(req.params.orgId, req.query as any);
     ok(res, 'Teams retrieved', teams);
@@ -119,7 +119,7 @@ export class TeamController {
    *         description: Team details
    */
   @Get(':id')
-  @Middleware([requireAuth('buyer')])
+  @Middleware([requireAnyAuth()])
   async getById(req: Request, res: Response): Promise<void> {
     const team = await teamService.getById(req.params.id, req.params.orgId);
     ok(res, 'Team retrieved', team);
@@ -155,7 +155,7 @@ export class TeamController {
    *         description: Updated team
    */
   @Put(':id')
-  @Middleware([requireAuth('seller'), requirePermission('rbac', 'write'), validate(updateTeamSchema)])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write'), validate(updateTeamSchema)])
   async update(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const team = await teamService.update(req.params.id, req.params.orgId, req.body, authReq.user.sub);
@@ -176,7 +176,7 @@ export class TeamController {
    *         description: Team archived
    */
   @Delete(':id')
-  @Middleware([requireAuth('seller'), requirePermission('rbac', 'write')])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write')])
   async archive(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     await teamService.archive(req.params.id, req.params.orgId, authReq.user.sub);
@@ -201,7 +201,7 @@ export class TeamController {
    *         description: List of team memberships
    */
   @Get(':id/members')
-  @Middleware([requireAuth('buyer'), validate(listTeamMembersSchema, 'query')])
+  @Middleware([requireAnyAuth(), validate(listTeamMembersSchema, 'query')])
   async listMembers(req: Request, res: Response): Promise<void> {
     const members = await teamService.listMembers(req.params.id, req.params.orgId, req.query as any);
     ok(res, 'Team members retrieved', members);
@@ -240,7 +240,7 @@ export class TeamController {
    *         description: User is already an active member
    */
   @Post(':id/members')
-  @Middleware([requireAuth('seller'), requirePermission('rbac', 'write'), validate(addTeamMemberSchema)])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write'), validate(addTeamMemberSchema)])
   async addMember(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const membership = await teamService.addMember(
@@ -266,7 +266,7 @@ export class TeamController {
    *         description: Member removed
    */
   @Delete(':id/members/:userId')
-  @Middleware([requireAuth('seller'), requirePermission('rbac', 'write')])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write')])
   async removeMember(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     await teamService.removeMember(

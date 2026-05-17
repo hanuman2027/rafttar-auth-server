@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { Request, Response } from 'express';
 import { Controller, Get, Delete, Middleware } from '@overnightjs/core';
 import { sessionService } from '@services/session.service';
-import { requireAuth } from '@middleware/auth.middleware';
+import { requireAnyAuth } from '@middleware/auth.middleware';
 import { validate } from '@middleware/validate.middleware';
 import { sessionIdParamSchema } from '@validators/user.validators';
 import { ok, noContent } from '@utils/response';
@@ -30,7 +30,7 @@ export class SessionController {
    *         description: List of active sessions
    */
   @Get('')
-  @Middleware([requireAuth('buyer')])
+  @Middleware([requireAnyAuth()])
   async listSessions(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const data = await sessionService.listUserSessions(authReq.user.sub);
@@ -59,7 +59,7 @@ export class SessionController {
    *         description: Session not found
    */
   @Delete(':id')
-  @Middleware([requireAuth('buyer'), validate(sessionIdParamSchema, 'params')])
+  @Middleware([requireAnyAuth(), validate(sessionIdParamSchema, 'params')])
   async revokeSession(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     await sessionService.revokeSession(req.params.id, authReq.user.sub);
@@ -86,10 +86,10 @@ export class SessionController {
    *         description: All sessions revoked
    */
   @Delete('')
-  @Middleware([requireAuth('buyer')])
+  @Middleware([requireAnyAuth()])
   async revokeAllSessions(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
-    const platform = req.query.platform as 'buyer' | 'seller' | 'admin' | undefined;
+    const platform = req.query.platform as 'buyer' | 'seller' | 'admin' | 'warehouse' | undefined;
     await sessionService.revokeAllSessions(authReq.user.sub, platform);
     noContent(res);
   }

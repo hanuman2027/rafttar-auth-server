@@ -8,6 +8,7 @@ export function getAudienceForPlatform(platform: Platform): string {
     buyer: config.jwt.audience.buyer,
     seller: config.jwt.audience.seller,
     admin: config.jwt.audience.admin,
+    warehouse: config.jwt.audience.warehouse,
   };
   return map[platform];
 }

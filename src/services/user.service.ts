@@ -1,9 +1,10 @@
 import { db } from '@db/index';
-import { users, sessions } from '@db/schema';
+import { users, sessions, organizations } from '@db/schema';
 import { AppError } from '@apptypes/index';
 import { eq, and, isNull, ilike, or, count, desc } from 'drizzle-orm';
 import { logger } from '@utils/logger';
-import type { ListUsersDto, AdminUpdateUserDto } from '@validators/user.validators';
+import { hashPassword } from '@utils/hash';
+import type { ListUsersDto, AdminUpdateUserDto, CreateWarehouseUserDto } from '@validators/user.validators';
 
 export class UserService {
   async list(dto: ListUsersDto) {
@@ -149,6 +150,47 @@ export class UserService {
       .where(eq(sessions.userId, userId));
 
     logger.info('User soft-deleted', { userId });
+  }
+
+  async createWarehouseUser(dto: CreateWarehouseUserDto, createdByUserId: string): Promise<object> {
+    const [existingEmail] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.email, dto.email), isNull(users.deletedAt)))
+      .limit(1);
+
+    if (existingEmail) throw new AppError('Email already registered', 409);
+
+    const [org] = await db
+      .select({ id: organizations.id, orgType: organizations.orgType })
+      .from(organizations)
+      .where(and(eq(organizations.id, dto.organizationId), isNull(organizations.deletedAt)))
+      .limit(1);
+
+    if (!org) throw new AppError('Organization not found', 404);
+    if (org.orgType !== 'warehouse') throw new AppError('Organization must be of type warehouse', 422);
+
+    const passwordHash = await hashPassword(dto.password);
+
+    const [user] = await db
+      .insert(users)
+      .values({
+        email: dto.email,
+        passwordHash,
+        fullName: dto.fullName,
+        phone: dto.phone,
+        organizationId: dto.organizationId,
+        hasWarehouseAccess: true,
+        isActive: true,
+        isEmailVerified: true,
+        status: 'active',
+        accountCreationMethod: 'admin_created',
+        createdByUserId,
+      })
+      .returning();
+
+    logger.info('Warehouse user created by admin', { userId: user.id, createdByUserId });
+    return this.sanitize(user);
   }
 
   private sanitize(user: typeof users.$inferSelect): object {

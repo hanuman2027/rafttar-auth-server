@@ -64,6 +64,9 @@ export const ROLE_LEVELS = {
   DEPT_LEAD: 20,
   CUSTOM: 30,
   READ_ONLY: 40,
+  WAREHOUSE_MANAGER: 20,
+  WAREHOUSE_OPERATOR: 30,
+  WAREHOUSE_VIEWER: 40,
 } as const;
 
 // ── System role keys ─────────────────────────────────────────────────────────
@@ -74,4 +77,7 @@ export const SYSTEM_ROLE_KEYS = {
   DEPT_MANAGER: 'dept_manager',
   STAFF: 'staff',
   READ_ONLY: 'read_only',
+  WAREHOUSE_MANAGER: 'warehouse_manager',
+  WAREHOUSE_OPERATOR: 'warehouse_operator',
+  WAREHOUSE_VIEWER: 'warehouse_viewer',
 } as const;

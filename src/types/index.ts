@@ -2,10 +2,10 @@ import { Request } from 'express';
 import { AccessTokenPayload } from '@utils/jwt';
 
 // ── Platform enum ────────────────────────────────────────────────────────────
-export type Platform = 'buyer' | 'seller' | 'admin';
+export type Platform = 'buyer' | 'seller' | 'admin' | 'warehouse';
 
 // ── Org type enum ────────────────────────────────────────────────────────────
-export type OrgType = 'buyer' | 'seller' | 'internal';
+export type OrgType = 'buyer' | 'seller' | 'internal' | 'warehouse';
 
 // ── Org status enum ──────────────────────────────────────────────────────────
 export type OrgStatus = 'active' | 'suspended' | 'closed';
@@ -23,7 +23,10 @@ export type InviteType = 'admin_invite' | 'team_invite';
 export type InviteStatus = 'pending' | 'accepted' | 'expired' | 'revoked';
 
 // ── Platform access ──────────────────────────────────────────────────────────
-export type PlatformAccess = 'seller' | 'buyer' | 'both';
+export type PlatformAccess = 'seller' | 'buyer' | 'both' | 'warehouse';
+
+// ── Warehouse user roles ──────────────────────────────────────────────────────
+export type WarehouseUserRole = 'warehouse_manager' | 'warehouse_operator' | 'warehouse_viewer';
 
 // ── Authenticated request ────────────────────────────────────────────────────
 export interface AuthenticatedRequest extends Request {

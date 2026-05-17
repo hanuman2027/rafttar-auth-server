@@ -4,7 +4,7 @@ import {
 import { relations } from 'drizzle-orm';
 import { users } from './users';
 
-export const platformEnum = pgEnum('platform', ['buyer', 'seller', 'admin']);
+export const platformEnum = pgEnum('platform', ['buyer', 'seller', 'admin', 'warehouse']);
 
 export const sessions = pgTable(
   'sessions',

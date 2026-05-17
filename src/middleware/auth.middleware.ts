@@ -23,7 +23,7 @@ async function validateUserAndSession(
   payload: AccessTokenPayload,
   res: Response,
 ): Promise<{
-  user: Pick<typeof users.$inferSelect, 'isActive' | 'status' | 'hasBuyerAccess' | 'hasSellerAccess' | 'isPlatformAdmin'>;
+  user: Pick<typeof users.$inferSelect, 'isActive' | 'status' | 'hasBuyerAccess' | 'hasSellerAccess' | 'hasWarehouseAccess' | 'isPlatformAdmin'>;
   sessionId: string;
 } | null> {
   const now = new Date();
@@ -35,6 +35,7 @@ async function validateUserAndSession(
         status: users.status,
         hasBuyerAccess: users.hasBuyerAccess,
         hasSellerAccess: users.hasSellerAccess,
+        hasWarehouseAccess: users.hasWarehouseAccess,
         isPlatformAdmin: users.isPlatformAdmin,
       })
       .from(users)
@@ -99,6 +100,10 @@ export function requireAuth(platform: Platform) {
       }
       if (platform === 'admin' && !user.isPlatformAdmin) {
         forbidden(res, 'Admin access required');
+        return;
+      }
+      if (platform === 'warehouse' && !user.hasWarehouseAccess && !user.isPlatformAdmin) {
+        forbidden(res, 'No warehouse platform access');
         return;
       }
 

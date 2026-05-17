@@ -8,8 +8,10 @@ import {
   listUsersSchema,
   adminUpdateUserSchema,
   userIdParamSchema,
+  createWarehouseUserSchema,
 } from '@validators/user.validators';
-import { ok, noContent } from '@utils/response';
+import { ok, noContent, created } from '@utils/response';
+import { AuthenticatedRequest } from '@apptypes/index';
 
 /**
  * @swagger
@@ -214,5 +216,51 @@ export class UserController {
   async softDelete(req: Request, res: Response): Promise<void> {
     await userService.softDelete(req.params.id);
     noContent(res);
+  }
+
+  /**
+   * @swagger
+   * /users/warehouse:
+   *   post:
+   *     summary: Admin creates a warehouse user
+   *     tags: [Users]
+   *     security:
+   *       - bearerAuth: []
+   *     description: Creates a user with warehouse platform access. Organization must be of type 'warehouse'.
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required: [email, password, fullName, organizationId]
+   *             properties:
+   *               email:
+   *                 type: string
+   *                 format: email
+   *               password:
+   *                 type: string
+   *                 minLength: 8
+   *               fullName:
+   *                 type: string
+   *               phone:
+   *                 type: string
+   *               organizationId:
+   *                 type: string
+   *                 format: uuid
+   *     responses:
+   *       201:
+   *         description: Warehouse user created
+   *       409:
+   *         description: Email already registered
+   *       422:
+   *         description: Organization is not of type warehouse
+   */
+  @Post('warehouse')
+  @Middleware([requireAuth('admin'), requirePlatformAdmin, validate(createWarehouseUserSchema)])
+  async createWarehouseUser(req: Request, res: Response): Promise<void> {
+    const actor = (req as AuthenticatedRequest).user;
+    const user = await userService.createWarehouseUser(req.body, actor.sub);
+    created(res, 'Warehouse user created', user);
   }
 }

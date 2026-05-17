@@ -3,7 +3,7 @@ import { Request, Response } from 'express';
 import { Controller, Get, Post, Delete, Middleware } from '@overnightjs/core';
 import { permissionService } from '@services/rbac/permission.service';
 import { rbacService } from '@services/rbac/rbac.service';
-import { requireAuth } from '@middleware/auth.middleware';
+import { requireAnyAuth } from '@middleware/auth.middleware';
 import { requirePermission } from '@middleware/rbac.middleware';
 import { validate } from '@middleware/validate.middleware';
 import {
@@ -68,7 +68,7 @@ export class PermissionController {
    *         description: Permission upserted
    */
   @Post('roles/:id')
-  @Middleware([requireAuth('seller'), requirePermission('rbac', 'write'), validate(upsertPermissionSchema)])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write'), validate(upsertPermissionSchema)])
   async upsert(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const perm = await permissionService.upsert(req.params.id, req.body, authReq.user.sub);
@@ -107,7 +107,7 @@ export class PermissionController {
    *         description: All permissions upserted
    */
   @Post('roles/:id/bulk')
-  @Middleware([requireAuth('seller'), requirePermission('rbac', 'write'), validate(bulkUpsertPermissionsSchema)])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write'), validate(bulkUpsertPermissionsSchema)])
   async bulkUpsert(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const perms = await permissionService.bulkUpsert(req.params.id, req.body, authReq.user.sub);
@@ -134,7 +134,7 @@ export class PermissionController {
    *         description: Permission list
    */
   @Get('roles/:id')
-  @Middleware([requireAuth('buyer'), validate(roleIdParamSchema, 'params')])
+  @Middleware([requireAnyAuth(), validate(roleIdParamSchema, 'params')])
   async getForRole(req: Request, res: Response): Promise<void> {
     const perms = await permissionService.getForRole(req.params.id);
     ok(res, 'Permissions retrieved', perms);
@@ -160,7 +160,7 @@ export class PermissionController {
    *         description: Permission matrix keyed by module
    */
   @Get('roles/:id/matrix')
-  @Middleware([requireAuth('buyer'), validate(roleIdParamSchema, 'params')])
+  @Middleware([requireAnyAuth(), validate(roleIdParamSchema, 'params')])
   async getMatrix(req: Request, res: Response): Promise<void> {
     const matrix = await permissionService.getMatrix(req.params.id);
     ok(res, 'Permission matrix retrieved', matrix);
@@ -203,7 +203,7 @@ export class PermissionController {
    *         description: Permission removed
    */
   @Delete('roles/:id')
-  @Middleware([requireAuth('seller'), requirePermission('rbac', 'delete')])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'delete')])
   async remove(req: Request, res: Response): Promise<void> {
     const { moduleId, actionId } = req.body as { moduleId: string; actionId: string };
     await permissionService.remove(req.params.id, moduleId, actionId);
@@ -266,7 +266,7 @@ export class PermissionController {
    *                   type: string
    */
   @Post('check')
-  @Middleware([requireAuth('buyer'), validate(checkPermissionSchema)])
+  @Middleware([requireAnyAuth(), validate(checkPermissionSchema)])
   async check(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const { moduleKey, actionKey, targetUserId, departmentId } = req.body;
@@ -298,7 +298,7 @@ export class PermissionController {
    *         description: Effective permission list
    */
   @Get('me')
-  @Middleware([requireAuth('buyer')])
+  @Middleware([requireAnyAuth()])
   async myPermissions(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const perms = await rbacService.getEffectivePermissions(authReq.user.sub, authReq.user.orgId ?? '');

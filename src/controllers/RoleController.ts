@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { Request, Response } from 'express';
 import { Controller, Get, Post, Put, Delete, Middleware } from '@overnightjs/core';
 import { roleService } from '@services/rbac/role.service';
-import { requireAuth, requirePlatformAdmin } from '@middleware/auth.middleware';
+import { requireAnyAuth } from '@middleware/auth.middleware';
 import { requirePermission } from '@middleware/rbac.middleware';
 import { validate } from '@middleware/validate.middleware';
 import {
@@ -66,7 +66,7 @@ export class RoleController {
    *         description: Role created
    */
   @Post('')
-  @Middleware([requireAuth('seller'), requirePermission('rbac', 'write'), validate(createRoleSchema)])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write'), validate(createRoleSchema)])
   async create(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const role = await roleService.create(req.body, authReq.user.sub);
@@ -106,7 +106,7 @@ export class RoleController {
    *         description: Paginated roles list sorted by level
    */
   @Get('')
-  @Middleware([requireAuth('buyer'), validate(listRolesSchema, 'query')])
+  @Middleware([requireAnyAuth(), validate(listRolesSchema, 'query')])
   async list(req: Request, res: Response): Promise<void> {
     const result = await roleService.list(req.query as any) as { data: object[]; total: number; page: number; limit: number };
     ok(res, 'Roles retrieved', result.data, { total: result.total, page: result.page, limit: result.limit });
@@ -132,7 +132,7 @@ export class RoleController {
    *         description: Role details
    */
   @Get(':id')
-  @Middleware([requireAuth('buyer'), validate(roleIdParamSchema, 'params')])
+  @Middleware([requireAnyAuth(), validate(roleIdParamSchema, 'params')])
   async getById(req: Request, res: Response): Promise<void> {
     const role = await roleService.getById(req.params.id);
     ok(res, 'Role retrieved', role);
@@ -178,7 +178,7 @@ export class RoleController {
    *         description: System roles cannot be modified
    */
   @Put(':id')
-  @Middleware([requireAuth('seller'), requirePermission('rbac', 'write'), validate(updateRoleSchema)])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write'), validate(updateRoleSchema)])
   async update(req: Request, res: Response): Promise<void> {
     const role = await roleService.update(req.params.id, req.body);
     ok(res, 'Role updated', role);
@@ -205,7 +205,7 @@ export class RoleController {
    *         description: Role deleted
    */
   @Delete(':id')
-  @Middleware([requireAuth('seller'), requirePermission('rbac', 'delete'), validate(roleIdParamSchema, 'params')])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'delete'), validate(roleIdParamSchema, 'params')])
   async softDelete(req: Request, res: Response): Promise<void> {
     await roleService.softDelete(req.params.id);
     noContent(res);
@@ -231,7 +231,7 @@ export class RoleController {
    *         description: Permission list with module and action names
    */
   @Get(':id/permissions')
-  @Middleware([requireAuth('buyer'), validate(roleIdParamSchema, 'params')])
+  @Middleware([requireAnyAuth(), validate(roleIdParamSchema, 'params')])
   async getPermissions(req: Request, res: Response): Promise<void> {
     const perms = await roleService.getPermissions(req.params.id);
     ok(res, 'Role permissions retrieved', perms);

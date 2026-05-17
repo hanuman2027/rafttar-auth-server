@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { Request, Response } from 'express';
 import { Controller, Get, Post, Delete, Middleware } from '@overnightjs/core';
 import { userRoleService } from '@services/rbac/userRole.service';
-import { requireAuth } from '@middleware/auth.middleware';
+import { requireAnyAuth } from '@middleware/auth.middleware';
 import { requirePermission } from '@middleware/rbac.middleware';
 import { validate } from '@middleware/validate.middleware';
 import {
@@ -68,7 +68,7 @@ export class UserRoleController {
    *         description: Duplicate org-wide assignment
    */
   @Post('')
-  @Middleware([requireAuth('seller'), requirePermission('rbac', 'write'), validate(assignRoleSchema)])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write'), validate(assignRoleSchema)])
   async assign(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const assignment = await userRoleService.assign(req.params.userId, req.body, authReq.user.sub);
@@ -103,7 +103,7 @@ export class UserRoleController {
    *         description: Role assignment list with role details
    */
   @Get('')
-  @Middleware([requireAuth('buyer'), validate(listUserRolesSchema, 'query')])
+  @Middleware([requireAnyAuth(), validate(listUserRolesSchema, 'query')])
   async list(req: Request, res: Response): Promise<void> {
     const assignments = await userRoleService.listForUser(req.params.userId, req.query as any);
     ok(res, 'User roles retrieved', assignments);
@@ -137,7 +137,7 @@ export class UserRoleController {
    *         description: Role revoked
    */
   @Delete(':id')
-  @Middleware([requireAuth('seller'), requirePermission('rbac', 'write'), validate(userRoleIdParamSchema, 'params')])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write'), validate(userRoleIdParamSchema, 'params')])
   async revoke(req: Request, res: Response): Promise<void> {
     await userRoleService.revoke(req.params.id, req.params.userId);
     noContent(res);

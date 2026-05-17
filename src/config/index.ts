@@ -35,6 +35,7 @@ export const config = {
       buyer: optional('JWT_AUDIENCE_BUYER', 'rafftar-buyer'),
       seller: optional('JWT_AUDIENCE_SELLER', 'rafftar-seller'),
       admin: optional('JWT_AUDIENCE_ADMIN', 'rafftar-admin'),
+      warehouse: optional('JWT_AUDIENCE_WAREHOUSE', 'rafftar-warehouse'),
       platform: optional('JWT_AUDIENCE_PLATFORM', 'rafftar-platform'),
       refresh: optional('JWT_AUDIENCE_REFRESH', 'rafftar-auth'),
     },

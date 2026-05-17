@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { Request, Response } from 'express';
 import { Controller, Get, Post, Middleware } from '@overnightjs/core';
 import { invitationService } from '@services/invitation.service';
-import { requireAuth, requirePlatformAdmin } from '@middleware/auth.middleware';
+import { requireAnyAuth } from '@middleware/auth.middleware';
 import { validate } from '@middleware/validate.middleware';
 import { inviteAcceptLimiter } from '@middleware/rateLimiter.middleware';
 import {
@@ -61,7 +61,7 @@ export class InvitationController {
    *         description: Invitation created and email sent
    */
   @Post('')
-  @Middleware([requireAuth('seller'), validate(createInvitationSchema)])
+  @Middleware([requireAnyAuth(), validate(createInvitationSchema)])
   async create(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const invitation = await invitationService.createInvitation(req.body, authReq.user.sub);
@@ -100,7 +100,7 @@ export class InvitationController {
    *         description: Paginated list of invitations
    */
   @Get('')
-  @Middleware([requireAuth('seller'), validate(listInvitationsSchema, 'query')])
+  @Middleware([requireAnyAuth(), validate(listInvitationsSchema, 'query')])
   async list(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const result = await invitationService.listInvitations(authReq.user.orgId!, req.query as any);
@@ -211,7 +211,7 @@ export class InvitationController {
    *         description: Invitation revoked
    */
   @Post(':id/revoke')
-  @Middleware([requireAuth('seller')])
+  @Middleware([requireAnyAuth()])
   async revoke(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     await invitationService.revokeInvitation(req.params.id, authReq.user.sub);

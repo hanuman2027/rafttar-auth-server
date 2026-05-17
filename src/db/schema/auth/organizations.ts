@@ -1,6 +1,6 @@
 import { pgTable, uuid, varchar, text, timestamp, pgEnum, index } from 'drizzle-orm/pg-core';
 
-export const orgTypeEnum = pgEnum('org_type', ['seller', 'buyer', 'internal']);
+export const orgTypeEnum = pgEnum('org_type', ['seller', 'buyer', 'internal', 'warehouse']);
 export const orgStatusEnum = pgEnum('org_status', ['active', 'suspended', 'closed']);
 export const orgSourceEnum = pgEnum('org_source', ['self_registered', 'admin_created']);
 

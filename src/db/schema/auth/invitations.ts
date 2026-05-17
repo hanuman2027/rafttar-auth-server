@@ -7,7 +7,7 @@ import { users } from './users';
 
 export const inviteTypeEnum = pgEnum('invite_type', ['admin_invite', 'team_invite']);
 export const inviteStatusEnum = pgEnum('invite_status', ['pending', 'accepted', 'expired', 'revoked']);
-export const platformAccessEnum = pgEnum('platform_access', ['seller', 'buyer', 'both']);
+export const platformAccessEnum = pgEnum('platform_access', ['seller', 'buyer', 'both', 'warehouse']);
 
 export const invitations = pgTable(
   'invitations',

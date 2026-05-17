@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { Request, Response } from 'express';
 import { Controller, Get, Post, Put, Patch, Delete, Middleware } from '@overnightjs/core';
 import { departmentService } from '@services/department.service';
-import { requireAuth } from '@middleware/auth.middleware';
+import { requireAnyAuth } from '@middleware/auth.middleware';
 import { requirePermission } from '@middleware/rbac.middleware';
 import { validate } from '@middleware/validate.middleware';
 import {
@@ -64,7 +64,7 @@ export class DepartmentController {
    *         description: Department created
    */
   @Post('')
-  @Middleware([requireAuth('admin'), requirePermission('rbac', 'write'), validate(createDepartmentSchema)])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write'), validate(createDepartmentSchema)])
   async create(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const dept = await departmentService.create(
@@ -99,7 +99,7 @@ export class DepartmentController {
    *         description: Flat list of departments
    */
   @Get('')
-  @Middleware([requireAuth('buyer'), validate(listDepartmentsSchema, 'query')])
+  @Middleware([requireAnyAuth(), validate(listDepartmentsSchema, 'query')])
   async list(req: Request, res: Response): Promise<void> {
     const depts = await departmentService.list(req.params.orgId, req.query as any);
     ok(res, 'Departments retrieved', depts);
@@ -125,7 +125,7 @@ export class DepartmentController {
    *         description: Nested tree of all departments
    */
   @Get('tree')
-  @Middleware([requireAuth('buyer')])
+  @Middleware([requireAnyAuth()])
   async tree(req: Request, res: Response): Promise<void> {
     const flat = await departmentService.list(req.params.orgId, { includeArchived: false });
     const tree = departmentService.buildTree(flat);
@@ -147,7 +147,7 @@ export class DepartmentController {
    *         description: Not found
    */
   @Get(':id')
-  @Middleware([requireAuth('buyer')])
+  @Middleware([requireAnyAuth()])
   async getById(req: Request, res: Response): Promise<void> {
     const dept = await departmentService.getById(req.params.id, req.params.orgId);
     ok(res, 'Department retrieved', dept);
@@ -166,7 +166,7 @@ export class DepartmentController {
    *         description: Flat list of dept + all descendants, ordered by level then name
    */
   @Get(':id/subtree')
-  @Middleware([requireAuth('buyer')])
+  @Middleware([requireAnyAuth()])
   async subtree(req: Request, res: Response): Promise<void> {
     const depts = await departmentService.getSubtree(req.params.id, req.params.orgId);
     ok(res, 'Department subtree retrieved', depts);
@@ -201,7 +201,7 @@ export class DepartmentController {
    *         description: Updated department
    */
   @Put(':id')
-  @Middleware([requireAuth('admin'), requirePermission('rbac', 'write'), validate(updateDepartmentSchema)])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write'), validate(updateDepartmentSchema)])
   async update(req: Request, res: Response): Promise<void> {
     const dept = await departmentService.update(req.params.id, req.params.orgId, req.body);
     ok(res, 'Department updated', dept);
@@ -238,7 +238,7 @@ export class DepartmentController {
    *         description: Cycle detected or invalid parent
    */
   @Patch(':id/parent')
-  @Middleware([requireAuth('admin'), requirePermission('rbac', 'write'), validate(reparentDepartmentSchema)])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write'), validate(reparentDepartmentSchema)])
   async reparent(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     const dept = await departmentService.reparent(
@@ -268,7 +268,7 @@ export class DepartmentController {
    *         description: Department has active sub-departments
    */
   @Delete(':id')
-  @Middleware([requireAuth('admin'), requirePermission('rbac', 'write')])
+  @Middleware([requireAnyAuth(), requirePermission('rbac', 'write')])
   async softDelete(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
     await departmentService.softDelete(req.params.id, req.params.orgId, authReq.user.sub);

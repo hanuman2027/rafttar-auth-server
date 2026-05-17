@@ -41,3 +41,12 @@ export const tokenParamSchema = z.object({
 export const sessionIdParamSchema = z.object({
   id: z.string().uuid('Invalid session ID'),
 });
+
+export const createWarehouseUserSchema = z.object({
+  email: z.string().email().max(255).trim().toLowerCase(),
+  password: z.string().min(8).max(128),
+  fullName: z.string().min(2).max(255).trim(),
+  phone: z.string().max(20).optional(),
+  organizationId: z.string().uuid('Invalid organization ID'),
+});
+export type CreateWarehouseUserDto = z.infer<typeof createWarehouseUserSchema>;
