@@ -97,7 +97,7 @@ The SDK's \`requirePermission()\` middleware handles this automatically.
           properties: {
             id: { type: 'string', format: 'uuid' },
             name: { type: 'string' },
-            orgType: { type: 'string', enum: ['seller', 'buyer', 'internal'] },
+            orgType: { type: 'string', enum: ['supplier', 'factory', 'buyer', 'internal', 'warehouse'] },
             status: { type: 'string', enum: ['active', 'suspended', 'closed'] },
             ownerUserId: { type: 'string', format: 'uuid' },
           },

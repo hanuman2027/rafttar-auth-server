@@ -4,7 +4,7 @@ import { AppError } from '@apptypes/index';
 import { eq, and, isNull, ilike, or, count, desc } from 'drizzle-orm';
 import { logger } from '@utils/logger';
 import { hashPassword } from '@utils/hash';
-import type { ListUsersDto, AdminUpdateUserDto, CreateWarehouseUserDto } from '@validators/user.validators';
+import type { ListUsersDto, AdminUpdateUserDto, CreateWarehouseUserDto, ApproveOnboardingDto, RejectOnboardingDto } from '@validators/user.validators';
 
 export class UserService {
   async list(dto: ListUsersDto) {
@@ -13,6 +13,10 @@ export class UserService {
     if (dto.orgId) conditions.push(eq(users.organizationId, dto.orgId));
     if (dto.hasBuyerAccess !== undefined) conditions.push(eq(users.hasBuyerAccess, dto.hasBuyerAccess));
     if (dto.hasSellerAccess !== undefined) conditions.push(eq(users.hasSellerAccess, dto.hasSellerAccess));
+    if (dto.hasSupplierAccess !== undefined) conditions.push(eq(users.hasSupplierAccess, dto.hasSupplierAccess));
+    if (dto.hasFactoryAccess !== undefined) conditions.push(eq(users.hasFactoryAccess, dto.hasFactoryAccess));
+    if (dto.hasWarehouseAccess !== undefined) conditions.push(eq(users.hasWarehouseAccess, dto.hasWarehouseAccess));
+    if (dto.hasOnboardingAccess !== undefined) conditions.push(eq(users.hasOnboardingAccess, dto.hasOnboardingAccess));
     if (dto.search) {
       conditions.push(
         or(
@@ -37,6 +41,10 @@ export class UserService {
           isEmailVerified: users.isEmailVerified,
           hasBuyerAccess: users.hasBuyerAccess,
           hasSellerAccess: users.hasSellerAccess,
+          hasSupplierAccess: users.hasSupplierAccess,
+          hasFactoryAccess: users.hasFactoryAccess,
+          hasWarehouseAccess: users.hasWarehouseAccess,
+          hasOnboardingAccess: users.hasOnboardingAccess,
           isPlatformAdmin: users.isPlatformAdmin,
           lastLoginAt: users.lastLoginAt,
           createdAt: users.createdAt,
@@ -66,6 +74,10 @@ export class UserService {
         isPhoneVerified: users.isPhoneVerified,
         hasBuyerAccess: users.hasBuyerAccess,
         hasSellerAccess: users.hasSellerAccess,
+        hasSupplierAccess: users.hasSupplierAccess,
+        hasFactoryAccess: users.hasFactoryAccess,
+        hasWarehouseAccess: users.hasWarehouseAccess,
+        hasOnboardingAccess: users.hasOnboardingAccess,
         isPlatformAdmin: users.isPlatformAdmin,
         twoFaEnabled: users.twoFaEnabled,
         lastLoginAt: users.lastLoginAt,
@@ -95,6 +107,10 @@ export class UserService {
     if (dto.isActive !== undefined) updates.isActive = dto.isActive;
     if (dto.hasBuyerAccess !== undefined) updates.hasBuyerAccess = dto.hasBuyerAccess;
     if (dto.hasSellerAccess !== undefined) updates.hasSellerAccess = dto.hasSellerAccess;
+    if (dto.hasSupplierAccess !== undefined) updates.hasSupplierAccess = dto.hasSupplierAccess;
+    if (dto.hasFactoryAccess !== undefined) updates.hasFactoryAccess = dto.hasFactoryAccess;
+    if (dto.hasWarehouseAccess !== undefined) updates.hasWarehouseAccess = dto.hasWarehouseAccess;
+    if (dto.hasOnboardingAccess !== undefined) updates.hasOnboardingAccess = dto.hasOnboardingAccess;
     if (dto.status !== undefined) updates.status = dto.status;
 
     const [updated] = await db
@@ -191,6 +207,80 @@ export class UserService {
 
     logger.info('Warehouse user created by admin', { userId: user.id, createdByUserId });
     return this.sanitize(user);
+  }
+
+  async listPendingOnboarding(): Promise<object> {
+    const rows = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        fullName: users.fullName,
+        phone: users.phone,
+        organizationId: users.organizationId,
+        status: users.status,
+        createdAt: users.createdAt,
+      })
+      .from(users)
+      .where(and(eq(users.status, 'pending_approval'), isNull(users.deletedAt)))
+      .orderBy(desc(users.createdAt));
+
+    return { data: rows, total: rows.length };
+  }
+
+  async approveOnboarding(userId: string, dto: ApproveOnboardingDto): Promise<object> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(and(eq(users.id, userId), eq(users.status, 'pending_approval'), isNull(users.deletedAt)))
+      .limit(1);
+
+    if (!user) throw new AppError('Pending onboarding user not found', 404);
+
+    const updates: Record<string, unknown> = {
+      hasOnboardingAccess: false,
+      isActive: true,
+      status: 'active',
+      updatedAt: new Date(),
+    };
+
+    if (dto.type === 'supplier' || dto.type === 'both') updates.hasSupplierAccess = true;
+    if (dto.type === 'factory' || dto.type === 'both') updates.hasFactoryAccess = true;
+
+    const [updated] = await db
+      .update(users)
+      .set(updates)
+      .where(eq(users.id, userId))
+      .returning();
+
+    // Update org type if user has an org
+    if (user.organizationId && dto.type !== 'both') {
+      const newOrgType = dto.type === 'supplier' ? 'supplier' : 'factory';
+      await db
+        .update(organizations)
+        .set({ orgType: newOrgType, updatedAt: new Date() })
+        .where(eq(organizations.id, user.organizationId));
+    }
+
+    logger.info('Onboarding approved', { userId, type: dto.type });
+    return this.sanitize(updated);
+  }
+
+  async rejectOnboarding(userId: string, dto: RejectOnboardingDto): Promise<void> {
+    const [user] = await db
+      .select({ id: users.id, status: users.status })
+      .from(users)
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+      .limit(1);
+
+    if (!user) throw new AppError('User not found', 404);
+    if (user.status !== 'pending_approval') throw new AppError('User is not pending approval', 400);
+
+    await db
+      .update(users)
+      .set({ status: 'rejected', hasOnboardingAccess: false, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+
+    logger.info('Onboarding rejected', { userId, reason: dto.reason });
   }
 
   private sanitize(user: typeof users.$inferSelect): object {

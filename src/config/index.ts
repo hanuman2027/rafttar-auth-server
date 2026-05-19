@@ -32,12 +32,14 @@ export const config = {
     refreshExpiresIn: optional('JWT_REFRESH_EXPIRES_IN', '7d'),
     issuer: optional('JWT_ISSUER', 'rafftar-auth-server'),
     audience: {
-      buyer: optional('JWT_AUDIENCE_BUYER', 'rafftar-buyer'),
-      seller: optional('JWT_AUDIENCE_SELLER', 'rafftar-seller'),
-      admin: optional('JWT_AUDIENCE_ADMIN', 'rafftar-admin'),
-      warehouse: optional('JWT_AUDIENCE_WAREHOUSE', 'rafftar-warehouse'),
-      platform: optional('JWT_AUDIENCE_PLATFORM', 'rafftar-platform'),
-      refresh: optional('JWT_AUDIENCE_REFRESH', 'rafftar-auth'),
+      buyer:      optional('JWT_AUDIENCE_BUYER',      'rafftar-buyer'),
+      supplier:   optional('JWT_AUDIENCE_SUPPLIER',   'rafftar-supplier'),
+      factory:    optional('JWT_AUDIENCE_FACTORY',    'rafftar-factory'),
+      onboarding: optional('JWT_AUDIENCE_ONBOARDING', 'rafftar-onboarding'),
+      admin:      optional('JWT_AUDIENCE_ADMIN',      'rafftar-admin'),
+      warehouse:  optional('JWT_AUDIENCE_WAREHOUSE',  'rafftar-warehouse'),
+      platform:   optional('JWT_AUDIENCE_PLATFORM',   'rafftar-platform'),
+      refresh:    optional('JWT_AUDIENCE_REFRESH',    'rafftar-auth'),
     },
   },
 
@@ -57,9 +59,12 @@ export const config = {
   },
 
   appUrls: {
-    buyer: optional('BUYER_APP_URL', 'http://localhost:3000'),
-    seller: optional('SELLER_APP_URL', 'http://localhost:3001'),
-    admin: optional('ADMIN_APP_URL', 'http://localhost:3002'),
+    buyer:      optional('BUYER_APP_URL',      'http://localhost:3000'),
+    supplier:   optional('SUPPLIER_APP_URL',   'http://localhost:3001'),
+    factory:    optional('FACTORY_APP_URL',    'http://localhost:3002'),
+    onboarding: optional('ONBOARDING_APP_URL', 'http://localhost:3003'),
+    admin:      optional('ADMIN_APP_URL',      'http://localhost:3004'),
+    warehouse:  optional('WAREHOUSE_APP_URL',  'http://localhost:3005'),
   },
 
   otp: {

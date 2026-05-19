@@ -19,8 +19,9 @@ export const registerSchema = z.object({
   password: passwordSchema,
   fullName: z.string().min(2, 'Full name too short').max(255).trim(),
   phone: phoneSchema.optional(),
-  platform: z.enum(['buyer', 'seller'], { message: 'Platform must be buyer or seller' }),
+  platform: z.enum(['buyer', 'onboarding'], { message: 'Platform must be buyer or onboarding' }),
   orgName: z.string().min(2).max(255).trim().optional(),
+  orgType: z.enum(['supplier', 'factory']).optional(),
 });
 export type RegisterDto = z.infer<typeof registerSchema>;
 
@@ -28,7 +29,7 @@ export type RegisterDto = z.infer<typeof registerSchema>;
 export const loginSchema = z.object({
   email: z.string().email().toLowerCase().trim(),
   password: z.string().min(1, 'Password is required'),
-  platform: z.enum(['buyer', 'seller', 'admin', 'warehouse']),
+  platform: z.enum(['buyer', 'supplier', 'factory', 'admin', 'warehouse', 'onboarding']),
   deviceInfo: z.record(z.unknown()).optional(),
 });
 export type LoginDto = z.infer<typeof loginSchema>;
@@ -36,7 +37,7 @@ export type LoginDto = z.infer<typeof loginSchema>;
 // ── Refresh token ─────────────────────────────────────────────────────────────
 // refreshToken comes from httpOnly cookie — only platform needed in body
 export const refreshSchema = z.object({
-  platform: z.enum(['buyer', 'seller', 'admin', 'warehouse']),
+  platform: z.enum(['buyer', 'supplier', 'factory', 'admin', 'warehouse', 'onboarding']),
 });
 export type RefreshDto = z.infer<typeof refreshSchema>;
 

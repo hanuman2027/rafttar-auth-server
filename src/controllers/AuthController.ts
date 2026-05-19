@@ -270,8 +270,8 @@ export class AuthController {
   @Middleware([requireAnyAuth()])
   async resendVerification(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
-    const platform = authReq.user.platform === 'admin' ? 'seller' : authReq.user.platform;
-    await authService.resendEmailVerification(authReq.user.sub, platform as 'buyer' | 'seller');
+    const platform = authReq.user.platform === 'admin' ? 'onboarding' : authReq.user.platform;
+    await authService.resendEmailVerification(authReq.user.sub, platform as 'buyer' | 'onboarding');
     ok(res, 'Verification email sent');
   }
 

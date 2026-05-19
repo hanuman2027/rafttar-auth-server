@@ -4,7 +4,7 @@ export const createInvitationSchema = z.object({
   invitedEmail: z.string().email().toLowerCase().trim(),
   inviteType: z.enum(['admin_invite', 'team_invite']),
   intendedRole: z.string().min(1).max(50),
-  platformAccess: z.enum(['seller', 'buyer', 'both']).default('seller'),
+  platformAccess: z.enum(['supplier', 'factory', 'buyer', 'both']).default('supplier'),
   forBusinessId: z.string().uuid().optional(),
   organizationId: z.string().uuid(),
 });

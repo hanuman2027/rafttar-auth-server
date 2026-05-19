@@ -9,6 +9,8 @@ import {
   adminUpdateUserSchema,
   userIdParamSchema,
   createWarehouseUserSchema,
+  approveOnboardingSchema,
+  rejectOnboardingSchema,
 } from '@validators/user.validators';
 import { ok, noContent, created } from '@utils/response';
 import { AuthenticatedRequest } from '@apptypes/index';
@@ -262,5 +264,26 @@ export class UserController {
     const actor = (req as AuthenticatedRequest).user;
     const user = await userService.createWarehouseUser(req.body, actor.sub);
     created(res, 'Warehouse user created', user);
+  }
+
+  @Get('onboarding-applications')
+  @Middleware([requireAuth('admin'), requirePlatformAdmin])
+  async listPendingOnboarding(_req: Request, res: Response): Promise<void> {
+    const result = await userService.listPendingOnboarding();
+    ok(res, 'Pending onboarding applications retrieved', (result as any).data, { total: (result as any).total });
+  }
+
+  @Post(':id/approve-onboarding')
+  @Middleware([requireAuth('admin'), requirePlatformAdmin, validate(userIdParamSchema, 'params'), validate(approveOnboardingSchema)])
+  async approveOnboarding(req: Request, res: Response): Promise<void> {
+    const user = await userService.approveOnboarding(req.params.id, req.body);
+    ok(res, 'Onboarding approved', user);
+  }
+
+  @Post(':id/reject-onboarding')
+  @Middleware([requireAuth('admin'), requirePlatformAdmin, validate(userIdParamSchema, 'params'), validate(rejectOnboardingSchema)])
+  async rejectOnboarding(req: Request, res: Response): Promise<void> {
+    await userService.rejectOnboarding(req.params.id, req.body);
+    noContent(res);
   }
 }

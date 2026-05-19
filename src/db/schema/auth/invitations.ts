@@ -7,7 +7,7 @@ import { users } from './users';
 
 export const inviteTypeEnum = pgEnum('invite_type', ['admin_invite', 'team_invite']);
 export const inviteStatusEnum = pgEnum('invite_status', ['pending', 'accepted', 'expired', 'revoked']);
-export const platformAccessEnum = pgEnum('platform_access', ['seller', 'buyer', 'both', 'warehouse']);
+export const platformAccessEnum = pgEnum('platform_access', ['seller', 'supplier', 'factory', 'buyer', 'both', 'warehouse']);
 
 export const invitations = pgTable(
   'invitations',
@@ -28,7 +28,7 @@ export const invitations = pgTable(
     intendedRole: varchar('intended_role', { length: 50 }).notNull(),
     // NULL for admin_invite; set for team_invite
     forBusinessId: uuid('for_business_id'),
-    platformAccess: platformAccessEnum('platform_access').notNull().default('seller'),
+    platformAccess: platformAccessEnum('platform_access').notNull().default('supplier'),
     status: inviteStatusEnum('status').notNull().default('pending'),
     acceptedAt: timestamp('accepted_at', { withTimezone: true }),
     // NULL until accepted

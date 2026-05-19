@@ -5,23 +5,29 @@ import { Platform } from '@apptypes/index';
 // ── Audience mapping per platform ───────────────────────────────────────────
 export function getAudienceForPlatform(platform: Platform): string {
   const map: Record<Platform, string> = {
-    buyer: config.jwt.audience.buyer,
-    seller: config.jwt.audience.seller,
-    admin: config.jwt.audience.admin,
-    warehouse: config.jwt.audience.warehouse,
+    buyer:      config.jwt.audience.buyer,
+    supplier:   config.jwt.audience.supplier,
+    factory:    config.jwt.audience.factory,
+    onboarding: config.jwt.audience.onboarding,
+    admin:      config.jwt.audience.admin,
+    warehouse:  config.jwt.audience.warehouse,
   };
   return map[platform];
 }
 
 // ── Access token payload ────────────────────────────────────────────────────
 export interface AccessTokenPayload extends JwtPayload {
-  sub: string;           // user id
+  sub: string;
   email: string;
   orgId: string | null;
   platform: Platform;
   isPlatformAdmin: boolean;
   hasSellerAccess: boolean;
+  hasSupplierAccess: boolean;
+  hasFactoryAccess: boolean;
   hasBuyerAccess: boolean;
+  hasWarehouseAccess: boolean;
+  hasOnboardingAccess: boolean;
   sessionId: string;
   aud: string | string[];
   iss: string;

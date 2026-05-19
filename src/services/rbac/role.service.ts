@@ -34,7 +34,7 @@ export class RoleService {
 
   async list(dto: ListRolesDto): Promise<object> {
     const conditions = [isNull(roles.deletedAt)];
-    if (dto.organizationId) conditions.push(eq(roles.organizationId, dto.organizationId));
+    if (dto.organizationId) conditions.push(or(eq(roles.organizationId, dto.organizationId), isNull(roles.organizationId))!);
     if (dto.type) conditions.push(eq(roles.type, dto.type));
     if (dto.status) conditions.push(eq(roles.status, dto.status));
 

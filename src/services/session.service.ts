@@ -22,7 +22,6 @@ export class SessionService {
     const accessExpiresMs = ms(config.jwt.accessExpiresIn as string);
     const expiresAt = new Date(Date.now() + refreshExpiresMs);
 
-    // Sign both tokens upfront using the pre-generated sessionId
     const accessToken = signAccessToken({
       sub: user.id,
       email: user.email,
@@ -30,7 +29,11 @@ export class SessionService {
       platform,
       isPlatformAdmin: user.isPlatformAdmin,
       hasSellerAccess: user.hasSellerAccess,
+      hasSupplierAccess: user.hasSupplierAccess,
+      hasFactoryAccess: user.hasFactoryAccess,
       hasBuyerAccess: user.hasBuyerAccess,
+      hasWarehouseAccess: user.hasWarehouseAccess,
+      hasOnboardingAccess: user.hasOnboardingAccess,
       sessionId,
     });
 
@@ -111,7 +114,11 @@ export class SessionService {
       platform,
       isPlatformAdmin: user.isPlatformAdmin,
       hasSellerAccess: user.hasSellerAccess,
+      hasSupplierAccess: user.hasSupplierAccess,
+      hasFactoryAccess: user.hasFactoryAccess,
       hasBuyerAccess: user.hasBuyerAccess,
+      hasWarehouseAccess: user.hasWarehouseAccess,
+      hasOnboardingAccess: user.hasOnboardingAccess,
       sessionId: session.id,
     });
 

@@ -23,7 +23,7 @@ async function validateUserAndSession(
   payload: AccessTokenPayload,
   res: Response,
 ): Promise<{
-  user: Pick<typeof users.$inferSelect, 'isActive' | 'status' | 'hasBuyerAccess' | 'hasSellerAccess' | 'hasWarehouseAccess' | 'isPlatformAdmin'>;
+  user: Pick<typeof users.$inferSelect, 'isActive' | 'status' | 'hasBuyerAccess' | 'hasSellerAccess' | 'hasWarehouseAccess' | 'hasSupplierAccess' | 'hasFactoryAccess' | 'hasOnboardingAccess' | 'isPlatformAdmin'>;
   sessionId: string;
 } | null> {
   const now = new Date();
@@ -36,6 +36,9 @@ async function validateUserAndSession(
         hasBuyerAccess: users.hasBuyerAccess,
         hasSellerAccess: users.hasSellerAccess,
         hasWarehouseAccess: users.hasWarehouseAccess,
+        hasSupplierAccess: users.hasSupplierAccess,
+        hasFactoryAccess: users.hasFactoryAccess,
+        hasOnboardingAccess: users.hasOnboardingAccess,
         isPlatformAdmin: users.isPlatformAdmin,
       })
       .from(users)
@@ -94,8 +97,16 @@ export function requireAuth(platform: Platform) {
         forbidden(res, 'No buyer platform access');
         return;
       }
-      if (platform === 'seller' && !user.hasSellerAccess && !user.isPlatformAdmin) {
-        forbidden(res, 'No seller platform access');
+      if (platform === 'supplier' && !user.hasSupplierAccess && !user.isPlatformAdmin) {
+        forbidden(res, 'No supplier platform access');
+        return;
+      }
+      if (platform === 'factory' && !user.hasFactoryAccess && !user.isPlatformAdmin) {
+        forbidden(res, 'No factory platform access');
+        return;
+      }
+      if (platform === 'onboarding' && !user.hasOnboardingAccess && !user.isPlatformAdmin) {
+        forbidden(res, 'No onboarding access');
         return;
       }
       if (platform === 'admin' && !user.isPlatformAdmin) {

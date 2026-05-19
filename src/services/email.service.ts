@@ -33,8 +33,8 @@ export class EmailService {
     }
   }
 
-  async sendEmailVerification(to: string, fullName: string, token: string, platform: 'buyer' | 'seller'): Promise<void> {
-    const baseUrl = platform === 'buyer' ? config.appUrls.buyer : config.appUrls.seller;
+  async sendEmailVerification(to: string, fullName: string, token: string, platform: 'buyer' | 'onboarding'): Promise<void> {
+    const baseUrl = platform === 'buyer' ? config.appUrls.buyer : config.appUrls.onboarding;
     const verifyUrl = `${baseUrl}/verify-email?token=${token}`;
 
     const html = `
@@ -56,8 +56,8 @@ export class EmailService {
     await this.send(to, 'Verify your Rafftar email address', html);
   }
 
-  async sendPasswordReset(to: string, fullName: string, token: string, platform: 'buyer' | 'seller' | 'admin'): Promise<void> {
-    const baseUrlMap = { buyer: config.appUrls.buyer, seller: config.appUrls.seller, admin: config.appUrls.admin };
+  async sendPasswordReset(to: string, fullName: string, token: string, platform: 'buyer' | 'supplier' | 'factory' | 'admin' | 'onboarding'): Promise<void> {
+    const baseUrlMap = { buyer: config.appUrls.buyer, supplier: config.appUrls.supplier, factory: config.appUrls.factory, admin: config.appUrls.admin, onboarding: config.appUrls.onboarding };
     const resetUrl = `${baseUrlMap[platform]}/reset-password?token=${token}`;
 
     const html = `
@@ -79,8 +79,8 @@ export class EmailService {
     await this.send(to, 'Reset your Rafftar password', html);
   }
 
-  async sendInvitation(to: string, invitedBy: string, orgName: string, token: string, platform: 'buyer' | 'seller'): Promise<void> {
-    const baseUrl = platform === 'buyer' ? config.appUrls.buyer : config.appUrls.seller;
+  async sendInvitation(to: string, invitedBy: string, orgName: string, token: string, platform: 'buyer' | 'supplier' | 'factory'): Promise<void> {
+    const baseUrl = platform === 'buyer' ? config.appUrls.buyer : platform === 'supplier' ? config.appUrls.supplier : config.appUrls.factory;
     const acceptUrl = `${baseUrl}/accept-invite?token=${token}`;
 
     const html = `

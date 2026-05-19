@@ -2,16 +2,16 @@ import { Request } from 'express';
 import { AccessTokenPayload } from '@utils/jwt';
 
 // ── Platform enum ────────────────────────────────────────────────────────────
-export type Platform = 'buyer' | 'seller' | 'admin' | 'warehouse';
+export type Platform = 'buyer' | 'supplier' | 'factory' | 'admin' | 'warehouse' | 'onboarding';
 
 // ── Org type enum ────────────────────────────────────────────────────────────
-export type OrgType = 'buyer' | 'seller' | 'internal' | 'warehouse';
+export type OrgType = 'buyer' | 'supplier' | 'factory' | 'internal' | 'warehouse';
 
 // ── Org status enum ──────────────────────────────────────────────────────────
 export type OrgStatus = 'active' | 'suspended' | 'closed';
 
 // ── User status enum ─────────────────────────────────────────────────────────
-export type UserStatus = 'active' | 'invited' | 'suspended';
+export type UserStatus = 'active' | 'invited' | 'suspended' | 'pending_approval' | 'rejected';
 
 // ── Account creation method ──────────────────────────────────────────────────
 export type AccountCreationMethod = 'self_registered' | 'admin_created' | 'team_invite';
@@ -23,7 +23,7 @@ export type InviteType = 'admin_invite' | 'team_invite';
 export type InviteStatus = 'pending' | 'accepted' | 'expired' | 'revoked';
 
 // ── Platform access ──────────────────────────────────────────────────────────
-export type PlatformAccess = 'seller' | 'buyer' | 'both' | 'warehouse';
+export type PlatformAccess = 'supplier' | 'factory' | 'buyer' | 'both' | 'warehouse';
 
 // ── Warehouse user roles ──────────────────────────────────────────────────────
 export type WarehouseUserRole = 'warehouse_manager' | 'warehouse_operator' | 'warehouse_viewer';

@@ -33,14 +33,14 @@ export class AuthService {
     const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h
 
     const { userId, userEmail, userFullName } = await db.transaction(async (tx) => {
-      // Create org if needed
       let orgId: string | null = null;
-      if (dto.platform === 'seller' && dto.orgName) {
+      if (dto.platform === 'onboarding' && dto.orgName) {
+        const orgType = dto.orgType ?? 'supplier';
         const [org] = await tx
           .insert(organizations)
           .values({
             name: dto.orgName,
-            orgType: 'seller',
+            orgType,
             source: 'self_registered',
           })
           .returning();
@@ -57,6 +57,7 @@ export class AuthService {
         orgId = org.id;
       }
 
+      const isOnboarding = dto.platform === 'onboarding';
       const [user] = await tx
         .insert(users)
         .values({
@@ -66,8 +67,9 @@ export class AuthService {
           phone: dto.phone,
           organizationId: orgId,
           hasBuyerAccess: dto.platform === 'buyer',
-          hasSellerAccess: dto.platform === 'seller',
-          status: 'invited', // moves to active on email verify
+          hasOnboardingAccess: isOnboarding,
+          isActive: !isOnboarding,
+          status: isOnboarding ? 'pending_approval' : 'invited',
           accountCreationMethod: 'self_registered',
           emailVerificationToken,
           emailVerificationExpires,
@@ -127,8 +129,17 @@ export class AuthService {
       if (dto.platform === 'buyer' && !user.hasBuyerAccess) {
         throw new AppError('No buyer platform access', 403);
       }
-      if (dto.platform === 'seller' && !user.hasSellerAccess) {
-        throw new AppError('No seller platform access', 403);
+      if (dto.platform === 'supplier' && !user.hasSupplierAccess) {
+        throw new AppError('No supplier platform access', 403);
+      }
+      if (dto.platform === 'factory' && !user.hasFactoryAccess) {
+        throw new AppError('No factory platform access', 403);
+      }
+      if (dto.platform === 'warehouse' && !user.hasWarehouseAccess) {
+        throw new AppError('No warehouse platform access', 403);
+      }
+      if (dto.platform === 'onboarding' && !user.hasOnboardingAccess) {
+        throw new AppError('No onboarding access', 403);
       }
       if (dto.platform === 'admin') {
         throw new AppError('Admin access required', 403);
@@ -193,7 +204,7 @@ export class AuthService {
   }
 
   // ── Resend email verification ─────────────────────────────────────────────
-  async resendEmailVerification(userId: string, platform: 'buyer' | 'seller'): Promise<void> {
+  async resendEmailVerification(userId: string, platform: 'buyer' | 'onboarding'): Promise<void> {
     const [user] = await db
       .select()
       .from(users)
@@ -234,7 +245,7 @@ export class AuthService {
       .set({ passwordResetTokenHash: tokenHash, passwordResetExpires: expires, updatedAt: new Date() })
       .where(eq(users.id, user.id));
 
-    const platform = user.hasBuyerAccess ? 'buyer' : user.isPlatformAdmin ? 'admin' : 'seller';
+    const platform = user.hasBuyerAccess ? 'buyer' : user.hasSupplierAccess ? 'supplier' : user.hasFactoryAccess ? 'factory' : user.isPlatformAdmin ? 'admin' : 'onboarding';
     await emailService.sendPasswordReset(user.email, user.fullName ?? 'User', rawToken, platform);
 
     logger.info('Password reset requested', { userId: user.id });

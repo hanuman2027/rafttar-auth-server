@@ -6,7 +6,7 @@ import { organizations } from './organizations';
 import { sessions } from './sessions';
 import { invitations } from './invitations';
 
-export const userStatusEnum = pgEnum('user_status', ['active', 'invited', 'suspended']);
+export const userStatusEnum = pgEnum('user_status', ['active', 'invited', 'suspended', 'pending_approval', 'rejected']);
 export const accountCreationMethodEnum = pgEnum('account_creation_method', [
   'self_registered',
   'admin_created',
@@ -29,6 +29,9 @@ export const users = pgTable(
     hasBuyerAccess: boolean('has_buyer_access').notNull().default(false),
     hasSellerAccess: boolean('has_seller_access').notNull().default(false),
     hasWarehouseAccess: boolean('has_warehouse_access').notNull().default(false),
+    hasSupplierAccess: boolean('has_supplier_access').notNull().default(false),
+    hasFactoryAccess: boolean('has_factory_access').notNull().default(false),
+    hasOnboardingAccess: boolean('has_onboarding_access').notNull().default(false),
     status: userStatusEnum('status').notNull().default('invited'),
     twoFaEnabled: boolean('two_fa_enabled').notNull().default(false),
     twoFaSecret: text('two_fa_secret'),
@@ -63,6 +66,9 @@ export const users = pgTable(
     buyerIdx: index('users_buyer_access_idx').on(t.hasBuyerAccess),
     sellerIdx: index('users_seller_access_idx').on(t.hasSellerAccess),
     warehouseIdx: index('users_warehouse_access_idx').on(t.hasWarehouseAccess),
+    supplierIdx: index('users_supplier_access_idx').on(t.hasSupplierAccess),
+    factoryIdx: index('users_factory_access_idx').on(t.hasFactoryAccess),
+    onboardingIdx: index('users_onboarding_access_idx').on(t.hasOnboardingAccess),
     deletedAtIdx: index('users_deleted_at_idx').on(t.deletedAt),
     inviteTokenIdx: uniqueIndex('users_invite_token_idx').on(t.inviteToken),
     inviteExpIdx: index('users_invite_exp_idx').on(t.inviteTokenExpiresAt),

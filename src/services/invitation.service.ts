@@ -47,7 +47,7 @@ export class InvitationService {
       .where(eq(users.id, invitedByUserId))
       .limit(1);
 
-    const platform = dto.platformAccess === 'buyer' ? 'buyer' : 'seller';
+    const platform = dto.platformAccess === 'buyer' ? 'buyer' : dto.platformAccess === 'factory' ? 'factory' : 'supplier';
     emailService
       .sendInvitation(
         dto.invitedEmail,
@@ -132,7 +132,8 @@ export class InvitationService {
           fullName: dto.fullName ?? user.fullName,
           organizationId: user.organizationId ?? invitation.organizationId,
           hasBuyerAccess: invitation.platformAccess === 'buyer' || invitation.platformAccess === 'both' ? true : user.hasBuyerAccess,
-          hasSellerAccess: invitation.platformAccess === 'seller' || invitation.platformAccess === 'both' ? true : user.hasSellerAccess,
+          hasSupplierAccess: invitation.platformAccess === 'supplier' || invitation.platformAccess === 'both' ? true : user.hasSupplierAccess,
+          hasFactoryAccess: invitation.platformAccess === 'factory' ? true : user.hasFactoryAccess,
           updatedAt: new Date(),
         })
         .where(eq(users.id, user.id));
@@ -148,7 +149,8 @@ export class InvitationService {
           isEmailVerified: true,
           organizationId: invitation.organizationId,
           hasBuyerAccess: invitation.platformAccess === 'buyer' || invitation.platformAccess === 'both',
-          hasSellerAccess: invitation.platformAccess === 'seller' || invitation.platformAccess === 'both',
+          hasSupplierAccess: invitation.platformAccess === 'supplier' || invitation.platformAccess === 'both',
+          hasFactoryAccess: invitation.platformAccess === 'factory',
           accountCreationMethod: invitation.inviteType === 'team_invite' ? 'team_invite' : 'admin_created',
           inviteIntendedRole: invitation.intendedRole,
         })
@@ -170,7 +172,7 @@ export class InvitationService {
     // await createTeamMember({ userId: user.id, businessId: invitation.forBusinessId, role: invitation.intendedRole });
 
     // Step 8: Issue session
-    const platform = invitation.platformAccess === 'buyer' ? 'buyer' : 'seller';
+    const platform = invitation.platformAccess === 'buyer' ? 'buyer' : invitation.platformAccess === 'factory' ? 'factory' : 'supplier';
     const tokens = await sessionService.createSession(user, platform, meta);
 
     logger.info('Invitation accepted', { invitationId: invitation.id, userId: user.id });

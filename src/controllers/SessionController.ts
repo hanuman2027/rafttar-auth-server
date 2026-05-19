@@ -89,7 +89,7 @@ export class SessionController {
   @Middleware([requireAnyAuth()])
   async revokeAllSessions(req: Request, res: Response): Promise<void> {
     const authReq = req as AuthenticatedRequest;
-    const platform = req.query.platform as 'buyer' | 'seller' | 'admin' | 'warehouse' | undefined;
+    const platform = req.query.platform as 'buyer' | 'supplier' | 'factory' | 'admin' | 'warehouse' | 'onboarding' | undefined;
     await sessionService.revokeAllSessions(authReq.user.sub, platform);
     noContent(res);
   }

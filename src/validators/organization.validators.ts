@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const createOrganizationSchema = z.object({
   name: z.string().min(2).max(255).trim(),
-  orgType: z.enum(['seller', 'buyer', 'internal']),
+  orgType: z.enum(['supplier', 'factory', 'buyer', 'internal', 'warehouse']),
   notes: z.string().max(2000).optional(),
 });
 export type CreateOrganizationDto = z.infer<typeof createOrganizationSchema>;
@@ -22,7 +22,7 @@ export type UpdateOrgStatusDto = z.infer<typeof updateOrgStatusSchema>;
 export const listOrganizationsSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  orgType: z.enum(['seller', 'buyer', 'internal']).optional(),
+  orgType: z.enum(['supplier', 'factory', 'buyer', 'internal', 'warehouse']).optional(),
   status: z.enum(['active', 'suspended', 'closed']).optional(),
   search: z.string().max(255).optional(),
 });
