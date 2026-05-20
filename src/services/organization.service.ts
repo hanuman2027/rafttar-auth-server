@@ -36,12 +36,13 @@ export class OrganizationService {
 
   async update(orgId: string, dto: UpdateOrganizationDto, callerId: string): Promise<object> {
     const [existing] = await db
-      .select({ id: organizations.id, ownerUserId: organizations.ownerUserId })
+      .select({ id: organizations.id, ownerUserId: organizations.ownerUserId, orgType: organizations.orgType })
       .from(organizations)
       .where(and(eq(organizations.id, orgId), isNull(organizations.deletedAt)))
       .limit(1);
 
     if (!existing) throw new AppError('Organization not found', 404);
+    if (existing.orgType === 'internal') throw new AppError('Internal organization cannot be modified', 403);
     if (existing.ownerUserId !== callerId) throw new AppError('Only the organization owner can update it', 403);
 
     const updates: Record<string, unknown> = { updatedAt: new Date() };
@@ -65,6 +66,7 @@ export class OrganizationService {
       .limit(1);
 
     if (!existing) throw new AppError('Organization not found', 404);
+    if (existing.orgType === 'internal') throw new AppError('Internal organization status cannot be changed', 403);
 
     const [updated] = await db
       .update(organizations)
@@ -136,12 +138,13 @@ export class OrganizationService {
 
   async softDelete(orgId: string, callerId: string): Promise<void> {
     const [existing] = await db
-      .select({ ownerUserId: organizations.ownerUserId })
+      .select({ ownerUserId: organizations.ownerUserId, orgType: organizations.orgType })
       .from(organizations)
       .where(and(eq(organizations.id, orgId), isNull(organizations.deletedAt)))
       .limit(1);
 
     if (!existing) throw new AppError('Organization not found', 404);
+    if (existing.orgType === 'internal') throw new AppError('Internal organization cannot be deleted', 403);
     if (existing.ownerUserId !== callerId) throw new AppError('Only the organization owner can delete it', 403);
 
     await db

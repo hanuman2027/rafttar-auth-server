@@ -137,7 +137,8 @@ export class UserController {
   @Put(':id')
   @Middleware([requireAuth('admin'), requirePlatformAdmin, validate(adminUpdateUserSchema)])
   async update(req: Request, res: Response): Promise<void> {
-    const user = await userService.adminUpdate(req.params.id, req.body);
+    const authReq = req as AuthenticatedRequest;
+    const user = await userService.adminUpdate(req.params.id, req.body, authReq.user.sub);
     ok(res, 'User updated', user);
   }
 
@@ -163,7 +164,8 @@ export class UserController {
   @Post(':id/deactivate')
   @Middleware([requireAuth('admin'), requirePlatformAdmin, validate(userIdParamSchema, 'params')])
   async deactivate(req: Request, res: Response): Promise<void> {
-    await userService.deactivate(req.params.id);
+    const authReq = req as AuthenticatedRequest;
+    await userService.deactivate(req.params.id, authReq.user.sub);
     noContent(res);
   }
 
@@ -216,7 +218,8 @@ export class UserController {
   @Delete(':id')
   @Middleware([requireAuth('admin'), requirePlatformAdmin, validate(userIdParamSchema, 'params')])
   async softDelete(req: Request, res: Response): Promise<void> {
-    await userService.softDelete(req.params.id);
+    const authReq = req as AuthenticatedRequest;
+    await userService.softDelete(req.params.id, authReq.user.sub);
     noContent(res);
   }
 

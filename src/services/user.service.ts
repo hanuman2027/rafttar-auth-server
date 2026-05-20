@@ -93,7 +93,11 @@ export class UserService {
     return user;
   }
 
-  async adminUpdate(userId: string, dto: AdminUpdateUserDto): Promise<object> {
+  async adminUpdate(userId: string, dto: AdminUpdateUserDto, requesterId: string): Promise<object> {
+    if (userId === requesterId && dto.isActive === false) {
+      throw new AppError('Cannot deactivate your own account', 403);
+    }
+
     const [existing] = await db
       .select({ id: users.id })
       .from(users)
@@ -131,7 +135,24 @@ export class UserService {
     return this.sanitize(updated);
   }
 
-  async deactivate(userId: string): Promise<void> {
+  async deactivate(userId: string, requesterId: string): Promise<void> {
+    if (userId === requesterId) throw new AppError('Cannot deactivate your own account', 403);
+
+    const [target] = await db
+      .select({ isPlatformAdmin: users.isPlatformAdmin })
+      .from(users)
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+      .limit(1);
+    if (!target) throw new AppError('User not found', 404);
+
+    if (target.isPlatformAdmin) {
+      const [{ total }] = await db
+        .select({ total: count() })
+        .from(users)
+        .where(and(eq(users.isPlatformAdmin, true), eq(users.isActive, true), isNull(users.deletedAt)));
+      if (Number(total) <= 1) throw new AppError('Cannot deactivate the last platform admin', 403);
+    }
+
     await db
       .update(users)
       .set({ isActive: false, updatedAt: new Date() })
@@ -153,7 +174,24 @@ export class UserService {
     logger.info('User activated', { userId });
   }
 
-  async softDelete(userId: string): Promise<void> {
+  async softDelete(userId: string, requesterId: string): Promise<void> {
+    if (userId === requesterId) throw new AppError('Cannot delete your own account', 403);
+
+    const [target] = await db
+      .select({ isPlatformAdmin: users.isPlatformAdmin })
+      .from(users)
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+      .limit(1);
+    if (!target) throw new AppError('User not found', 404);
+
+    if (target.isPlatformAdmin) {
+      const [{ total }] = await db
+        .select({ total: count() })
+        .from(users)
+        .where(and(eq(users.isPlatformAdmin, true), eq(users.isActive, true), isNull(users.deletedAt)));
+      if (Number(total) <= 1) throw new AppError('Cannot delete the last platform admin', 403);
+    }
+
     // Never hard-delete (financial/legal audit)
     await db
       .update(users)

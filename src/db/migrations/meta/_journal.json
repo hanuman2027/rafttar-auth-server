@@ -15,6 +15,13 @@
       "when": 1778943721715,
       "tag": "0001_past_omega_red",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1779191700000,
+      "tag": "0002_supplier_factory_onboarding",
+      "breakpoints": true
     }
   ]
 }
